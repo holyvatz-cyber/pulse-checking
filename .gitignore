@@ -1,0 +1,13 @@
+# Nikdy necommitovat data z POKA ani exporty
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.pptx
+CI_assessment_*.json
+.DS_Store
+
+# Analytická vrstva s interními zjištěními – jen soukromě
+js/analysis.js
+*analyza*.json
+*analysis*.json

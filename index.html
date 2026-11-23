@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>CI Maturity – Pulse Checking</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230099de'/%3E%3Cpath d='M8 22l5-6 4 3 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="mark" aria-hidden="true">KI</div><div><b>CI Maturity</b><span>Pulse Checking</span></div></div>
+    <nav id="nav" aria-label="Hlavní navigace"></nav>
+    <div class="datainfo" id="datainfo"></div>
+    <div class="dims" id="dimlegend"></div>
+    <div class="foot">
+      <span class="seg" id="langseg" role="group" aria-label="Jazyk / Language"><button type="button" data-lang="cs">CZ</button><button type="button" data-lang="en">EN</button></span>
+      <button class="themebtn" id="theme" type="button">Přepnout motiv</button>
+      <div class="src" id="srcnote"></div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<dialog id="exportdlg"></dialog>
+<noscript><p style="padding:24px">Aplikace potřebuje zapnutý JavaScript.</p></noscript>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/pptxgen.bundle.js"></script>
+<script src="js/config.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pptx.js"></script>
+</body>
+</html>
