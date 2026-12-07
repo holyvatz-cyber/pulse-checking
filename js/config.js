@@ -71,6 +71,11 @@ window.CI_CONFIG = {
      Index otázky je od 0 v pořadí šablony. */
   reversed: { '5a': [3] },
 
+  /* Cíle sebehodnocení v % (průměr kontrolních otázek 0–5 → %). Poslední rok = hlavní cíl.
+     Cíle pro jednotlivé koncepty lze přepsat v conceptTargets, např. { '3e': { '2027': 70 } }. */
+  targets: {},   /* rok → cíl v %, např. { '2027': 80 }; interní hodnoty raději v soukromé analytické vrstvě (JSON, pole targets) */
+  conceptTargets: {},
+
   /* Prahy pro upozornění */
   minRecords: 8
 };

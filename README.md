@@ -24,7 +24,8 @@ Nahrajete exporty z POKA, aplikace vše spočítá a zobrazí – pavoučí graf
 | Co | Jak |
 |---|---|
 | Validní záznam | stav *Dokončeno*, alespoň jedna odpověď, není testovací |
-| Sebehodnocení (skóre) | průměr číselných odpovědí na kontrolní otázky 0–5; obrácené otázky (`reversed` v `config.js`) se počítají jako 5 − x. Záznamy na škále Ano/Ne do skóre nevstupují. |
+| Sebehodnocení (skóre) | průměr číselných odpovědí na kontrolní otázky 0–5, uváděný v % (5 = 100 %, zaokrouhleno na celé %); obrácené otázky (`reversed` v `config.js`) se počítají jako 5 − x. Záznamy na škále Ano/Ne do skóre nevstupují. |
+| Cíle | `targets` v analytické vrstvě (JSON) nebo v `config.js`, rok → %. Poslední rok je hlavní cíl. Stav konceptu: splňuje hlavní cíl / splňuje jen předchozí / pod cílem; počítá se ze zobrazeného celého %. |
 | Slovní popisek | *Úroveň zralosti* → 0–5 (Fáze učení 1, Děláme to dobře 3, Jsme pokročilí 4, Nejlepší v Knauf 5), jen pro srovnání |
 | Škály | Ano/Ne a 0–5 se nesčítají, zobrazují se zvlášť |
 | Oblasti | pracoviště z POKA se mapují podle klíčů v `js/config.js` |
@@ -32,7 +33,7 @@ Nahrajete exporty z POKA, aplikace vše spočítá a zobrazí – pavoučí graf
 
 ## Analytická vrstva (soukromý JSON)
 
-Pracovní hypotézy Maturity/Deployment, síla důkazu, doložená zjištění, shopfloor tour a anglické překlady k datu analýzy. **Není to výsledek assessmentu** a není součástí repozitáře.
+Zjištění ke konceptům, cíle (`targets`), shopfloor tour a anglické překlady k datu analýzy. **Není to výsledek assessmentu** a není součástí repozitáře.
 
 - Nahrajte ji v aplikaci: *Nahrát data → Analytická vrstva CI → Nahrát JSON*. Uloží se jen v daném prohlížeči a jde odtud odstranit.
 - Bez ní aplikace funguje dál a ukazuje vypočtená data (sebehodnocení, kvalitu dat, pokrytí, záznamy, skóre assessora, export PPTX).
