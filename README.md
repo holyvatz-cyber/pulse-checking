@@ -16,7 +16,8 @@ Nahrajete exporty z POKA, aplikace vše spočítá a zobrazí – pavoučí graf
 2. V POKA exportujte vyplněné formuláře šablon *Pulse Checking* (form completions list, `.xlsx`). Název šablony musí začínat kódem konceptu, např. `1a - Pulse Checking - Vize a mise`.
 3. Přetáhněte do aplikace všechny soubory najednou. Duplicitní záznamy se sloučí podle `Completion ID`.
 4. **Export PPTX** v levém panelu: volba jazyka (CZ/EN), přílohy s detailem konceptů, skóre assessora a shopfloor tour. Grafy v prezentaci jsou nativní a dají se upravit v PowerPointu. Jména autorů ani citace komentářů do prezentace nejdou.
-5. **Hodnocení assessora**: zadejte Maturity a Deployment 0–5 a SQCDPE %, aplikace spočítá CI skóre (40 / 40 / 20). Skóre se ukládají jen v prohlížeči – exportujte je do JSON a sdílejte s dalšími assessory.
+5. **Období**: v levém panelu lze výsledky omezit na rok, posledních 6 / 12 měsíců nebo vlastní rozsah dat. Rozhoduje datum provedení Pulse Checku. Koncepty bez záznamu v období jsou v grafu šedé a přeškrtnuté.
+6. **Hodnocení assessora**: zadejte Maturity a Deployment 0–5 a SQCDPE %, aplikace spočítá CI skóre (40 / 40 / 20). Skóre se ukládají jen v prohlížeči – exportujte je do JSON a sdílejte s dalšími assessory.
 
 ## Pravidla výpočtu
 

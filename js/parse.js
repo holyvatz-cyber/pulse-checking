@@ -95,12 +95,12 @@
   const round = (x, n = 2) => x == null ? null : Math.round(x * 10 ** n) / 10 ** n;
 
   /* Spojí výsledky sešitů a spočítá vše, co aplikace zobrazuje. */
-  function build(parts) {
+  function build(parts, range) {
     const A = window.CI_ANALYSIS || null;
     const byId = new Map(); const questions = {}, tnames = {}; const warn = [];
     parts.forEach(p => { warn.push(...p.warn); Object.assign(tnames, p.names); Object.entries(p.questions).forEach(([c, q]) => { if (!questions[c] || q.length > questions[c].length) questions[c] = q; }); p.rows.forEach(r => byId.set(r.id, r)); });
-    const all = [...byId.values()];
-    all.forEach(r => {
+    const full = [...byId.values()];
+    full.forEach(r => {
       r.answered = r.s.filter(v => v !== null).length;
       r.test = ['test', '...'].includes(r.st.toLowerCase()) && ['test', '...'].includes(r.op.toLowerCase());
       r.done = DONE.includes(r.status.toLowerCase());
@@ -108,6 +108,11 @@
       r.scale = r.s.some(v => typeof v === 'number') ? 'num' : (r.s.some(v => v === 'Ano' || v === 'Ne') ? 'bin' : 'none');
       r.empty = !r.op || EMPTY.test(r.op);
     });
+    const rg = range && (range.from || range.to) ? range : null;
+    const inR = r => !rg || (r.d && (!rg.from || r.d >= rg.from) && (!rg.to || r.d <= rg.to));
+    const all = full.filter(inR);
+    const vFull = full.filter(r => r.valid);
+    const dFull = vFull.map(r => r.d).filter(Boolean).sort();
     const v = all.filter(r => r.valid);
     const codes = Object.keys(CFG.concepts);
     Object.keys(questions).forEach(c => { if (!codes.includes(c)) codes.push(c); });
@@ -163,6 +168,7 @@
     const lastBin = bin.map(r => r.date).filter(Boolean).sort((a, b) => b - a)[0];
 
     const meta = {
+      totalAll: full.length, validAll: vFull.length, firstAll: dFull[0] || '', lastAll: dFull[dFull.length - 1] || '', range: rg,
       total: all.length, valid: v.length, drafts: all.filter(r => !r.done).length, tests: all.filter(r => r.test).length,
       files: parts.length,
       yes: bvals.length ? Math.round(bvals.filter(x => x === 'Ano').length / bvals.length * 100) : null,
@@ -204,10 +210,10 @@
     const parts = data._parts.map(p => ({ file: p.file, questions: p.questions, names: p.names, warn: p.warn, rows: p.rows.map(r => { const o = Object.assign({}, r); delete o.date; return o; }) }));
     return JSON.stringify({ v: 2, saved: new Date().toISOString(), fileNames: data.meta.fileNames, parts });
   }
-  function deserialize(s) {
+  function deserialize(s, range) {
     const j = JSON.parse(s); if (j.v !== 2) throw new Error('verze');
     j.parts.forEach(p => p.rows.forEach(r => { r.date = r.d ? new Date(r.d + 'T00:00:00') : null; r.ai = areaOf(r.loc); r.mn = r.m in CFG.maturity ? CFG.maturity[r.m] : null; }));
-    const data = build(j.parts); data._parts = j.parts; data.meta.fileNames = j.fileNames; data.saved = j.saved; return data;
+    const data = build(j.parts, range); data._parts = j.parts; data.meta.fileNames = j.fileNames; data.saved = j.saved; return data;
   }
 
   window.CIParse = { loadFiles, build, readWorkbook, serialize, deserialize };

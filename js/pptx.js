@@ -58,13 +58,14 @@
       txt(s, 'CI Maturity – Pulse Checking', 1.2, 2.2, 11, 1, { fontSize: 44, bold: true, color: COL.blue });
       txt(s, L('Podklad pro CI Assessment', 'Input for the CI Assessment'), 1.2, 3.25, 11, 0.6, { fontSize: 24, color: COL.blue });
       txt(s, L(`Data: ${M.valid} validních Pulse Checků (${range}), ${M.covered} z ${C.length} konceptů CI Assessment Frameworku 2024`, `Data: ${M.valid} valid Pulse Checks (${range}), ${M.covered} of ${C.length} concepts of the CI Assessment Framework 2024`), 1.2, 4.3, 11, 0.4, { fontSize: 13, color: COL.text });
+      if (S.ranged) txt(s, `${L('Období', 'Period')}: ${S.rangeLabel()}`, 1.2, 3.85, 11, 0.4, { fontSize: 16, bold: true, color: COL.cyan });
       txt(s, `${L('Vytvořeno', 'Created')} ${dateFmt(new Date().toISOString().slice(0, 10))}`, 1.2, 4.75, 11, 0.4, { fontSize: 13, color: COL.muted });
       txt(s, L('Interní pracovní podklad – sebehodnocení a hypotézy k ověření, nikoli výsledek assessmentu.', 'Internal working document – self-assessment and hypotheses to verify, not an assessment result.'), 1.2, 6.5, 11, 0.4, { fontSize: 11, italic: true, color: COL.orange });
     }
 
     /* 2 Summary */
     {
-      const s = slide(L('Shrnutí', 'Summary'), L(`${M.valid} validních z ${M.total} záznamů · ${range}`, `${M.valid} valid of ${M.total} records · ${range}`));
+      const s = slide(L('Shrnutí', 'Summary'), (S.ranged ? S.rangeLabel() + ' · ' : '') + L(`${M.valid} validních z ${M.total} záznamů · ${range}`, `${M.valid} valid of ${M.total} records · ${range}`));
       const hm = S.hypAvg('M'), hd = S.hypAvg('D');
       const tw = hasHyp ? 3.0 : 4.2;
       tile(s, X0, 1.65, tw, 1.65, fmt(M.selfMean), L('Průměrné sebehodnocení zralosti (0–5)', 'Mean self-assessed maturity (0–5)'), COL.cyan);
@@ -82,7 +83,7 @@
       if (hasHyp && AN && AN.signals) {
         txt(s, L('Nejsilnější signály', 'Strongest signals'), X0 + CW / 2 + 0.2, 3.6, colW, 0.35, { fontSize: 14, bold: true, color: COL.blue });
         s.addText(bullets(AN.signals[o.lang], 12, COL.text, COL.orange), { x: X0 + CW / 2 + 0.2, y: 4.0, w: colW, h: 2.5, fontFace: F, valign: 'top', margin: 0 });
-        txt(s, L(`Analýza CI k ${dateFmt(AN.date)} (${AN.basedOn} záznamů)`, `CI analysis of ${dateFmt(AN.date)} (${AN.basedOn} records)`), X0 + CW / 2 + 0.2, 6.6, colW, 0.3, { fontSize: 9, italic: true, color: COL.muted });
+        txt(s, L(`Analýza CI k ${dateFmt(AN.date)} (${AN.basedOn} záznamů, celé období)`, `CI analysis of ${dateFmt(AN.date)} (${AN.basedOn} records, full period)`), X0 + CW / 2 + 0.2, 6.6, colW, 0.3, { fontSize: 9, italic: true, color: COL.muted });
       }
     }
 
@@ -90,7 +91,7 @@
     {
       const s = slide(L('Profil zralosti – 25 konceptů', 'Maturity profile – 25 concepts'), L('Škála 0–5 dle CI Assessment Frameworku', 'Scale 0–5 per the CI Assessment Framework'));
       const labels = C.map(c => c.code);
-      const data = [{ name: L('Sebehodnocení', 'Self-assessment'), labels, values: C.map(c => c.stats.self ?? 0) }];
+      const data = [{ name: L('Sebehodnocení', 'Self-assessment'), labels: C.map(c => c.stats.n ? c.code : c.code + ' (–)'), values: C.map(c => c.stats.self ?? 0) }];
       const colors = [COL.cyan];
       if (hasHyp) { data.push({ name: L('Hypotéza Maturity (střed)', 'Maturity hypothesis (mid)'), labels, values: C.map(c => c.M[0] != null ? (c.M[0] + c.M[1]) / 2 : 0) }); colors.push(COL.orange); }
       if (showAs) { data.push({ name: 'Assessor Maturity', labels, values: C.map(c => S.asM(c.code) ?? 0) }); colors.push(COL.lgreen); }
@@ -103,6 +104,7 @@
       if (hasHyp) notes.push(L('Hypotéza = odhad CI z obsahu komentářů a rozporů, k ověření na místě. V grafu střed rozpětí.', 'Hypothesis = CI estimate from comment content and contradictions, to verify on site. Mid-point of the range shown.'));
       if (showAs) notes.push(L('Assessor = skóre zadané po assessmentu.', 'Assessor = score entered after the assessment.'));
       notes.push(L('Největší rozdíl mezi sebehodnocením a hypotézou ukazuje, kam zaměřit shopfloor tour.', 'The largest gap between self-assessment and hypothesis shows where to focus the shopfloor tour.'));
+      if (C.some(c => !c.stats.n)) notes.push(L('Kód s „(–)“ nemá v období žádný záznam; hodnota 0 není nulová zralost.', 'A code marked “(–)” has no records in the period; the 0 is not zero maturity.'));
       s.addText(bullets(notes, 11), { x: x2, y: 2.0, w: w2, h: 2.6, fontFace: F, valign: 'top', margin: 0 });
       txt(s, L('Dimenze', 'Dimensions'), x2, 4.8, w2, 0.3, { fontSize: 12, bold: true, color: COL.blue });
       Object.entries(D).forEach(([k, v], i) => { s.addShape(pptx.ShapeType.rect, { x: x2, y: 5.2 + i * 0.32, w: 0.18, h: 0.18, fill: { color: DIMC[k] }, line: { color: DIMC[k] } }); txt(s, `${k}  ${v}  (${C.filter(c => c.dim == k).map(c => c.code).join(', ')})`, x2 + 0.3, 5.15 + i * 0.32, w2 - 0.3, 0.3, { fontSize: 10 }); });

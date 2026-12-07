@@ -15,6 +15,21 @@ const rng = a => a[0] == null ? '–' : (a[0] === a[1] ? fmt(a[0]) : fmt(a[0]) +
 const dateFmt = d => { if (!d) return '–'; const [y, m, dd] = d.split('-'); return lang === 'en' ? `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${y}` : `${+dd}. ${+m}. ${y}`; };
 
 let DATA = null, C = [], M = {}, byCode = {}, AN = null;
+let RANGE = store.get('range', { p: 'all' });
+function rangeObj() {
+  const y = new Date().getFullYear(), iso = d => d.toISOString().slice(0, 10);
+  if (RANGE.p === 'all') return null;
+  if (/^\d{4}$/.test(RANGE.p)) return { from: RANGE.p + '-01-01', to: RANGE.p + '-12-31' };
+  if (RANGE.p === '12m') { const t = new Date(); const f = new Date(t); f.setFullYear(t.getFullYear() - 1); f.setDate(f.getDate() + 1); return { from: iso(f), to: iso(t) }; }
+  if (RANGE.p === '6m') { const t = new Date(); const f = new Date(t); f.setMonth(t.getMonth() - 6); return { from: iso(f), to: iso(t) }; }
+  if (RANGE.p === 'custom') return (RANGE.from || RANGE.to) ? { from: RANGE.from || '', to: RANGE.to || '' } : null;
+  return null;
+}
+function rangeLabel() {
+  const r = rangeObj(); if (!r) return L('Celé období', 'All time');
+  if (/^\d{4}$/.test(RANGE.p)) return L('Rok ', 'Year ') + RANGE.p;
+  return `${r.from ? dateFmt(r.from) : '…'} – ${r.to ? dateFmt(r.to) : '…'}`;
+}
 const DIMN = () => lang === 'en' ? { 1: 'Vision & Goals', 2: 'Workplace Standards', 3: 'People', 4: 'Leadership', 5: 'Improvement Systems' } : { 1: 'Vize a cíle', 2: 'Standardy pracoviště', 3: 'Lidé', 4: 'Vedení', 5: 'Systémy zlepšování' };
 const dc = d => `var(--d${d})`;
 const cn = c => lang === 'en' ? c.nameEn : c.name;
@@ -54,12 +69,28 @@ function chrome() {
   $('#nav').innerHTML = VIEWS.map(([id, l, s]) => `<button type="button" data-v="${id}">${l}${s != null ? `<small>${s}</small>` : ''}</button>`).join('');
   $('#nav').setAttribute('aria-label', L('Hlavní navigace', 'Main navigation'));
   $('#theme').textContent = L('Přepnout motiv', 'Toggle theme');
-  $('#datainfo').innerHTML = DATA ? `<div><b>${M.valid}</b> ${L('validních z', 'valid of')} ${M.total} · ${M.files || (M.fileNames || []).length} ${L('souborů', 'files')}</div><div class="muted">${dateFmt(M.first)} – ${dateFmt(M.last)}</div>
-    <div class="sidebtns"><button class="btn small" id="btnPptx" type="button">${L('Export PPTX', 'Export PPTX')}</button><button class="btn ghost small" id="btnLoad" type="button">${L('Nahrát jiná data', 'Load other data')}</button><button class="linkbtn" id="btnForget" type="button">${L('Odstranit data z prohlížeče', 'Remove data from browser')}</button></div>` : '';
+  const yrs = DATA ? [...new Set([M.firstAll, M.lastAll].filter(Boolean).map(d => +d.slice(0, 4)))] : [];
+  const yearOpts = []; if (yrs.length) for (let y = Math.max(...yrs); y >= Math.min(...yrs); y--) yearOpts.push(String(y));
+  $('#datainfo').innerHTML = DATA ? `<div class="srcline">${DATA.source === 'preload' ? L(`Vestavěná data k ${dateFmt(window.CI_PRELOAD_DATE)}`, `Built-in data as of ${dateFmt(window.CI_PRELOAD_DATE)}`) : L('Nahraná data', 'Uploaded data')}</div>
+    <label class="perlbl" for="period">${L('Období', 'Period')}</label>
+    <select id="period" class="period">
+      <option value="all" ${RANGE.p === 'all' ? 'selected' : ''}>${L('Celé období', 'All time')}</option>
+      ${yearOpts.map(y => `<option value="${y}" ${RANGE.p === y ? 'selected' : ''}>${L('Rok', 'Year')} ${y}</option>`).join('')}
+      <option value="12m" ${RANGE.p === '12m' ? 'selected' : ''}>${L('Posledních 12 měsíců', 'Last 12 months')}</option>
+      <option value="6m" ${RANGE.p === '6m' ? 'selected' : ''}>${L('Posledních 6 měsíců', 'Last 6 months')}</option>
+      <option value="custom" ${RANGE.p === 'custom' ? 'selected' : ''}>${L('Vlastní rozsah…', 'Custom range…')}</option>
+    </select>
+    ${RANGE.p === 'custom' ? `<div class="custrange"><label>${L('od', 'from')} <input type="date" id="rfrom" value="${RANGE.from || ''}" min="${M.firstAll}" max="${M.lastAll}"></label><label>${L('do', 'to')} <input type="date" id="rto" value="${RANGE.to || ''}" min="${M.firstAll}" max="${M.lastAll}"></label></div>` : ''}
+    <div><b>${M.valid}</b> ${L('validních', 'valid')}${rangeObj() ? ` <span class="muted">${L('z', 'of')} ${M.validAll}</span>` : ''}</div><div class="muted">${M.valid ? dateFmt(M.first) + ' – ' + dateFmt(M.last) : '–'}</div>
+    <div class="sidebtns"><button class="btn small" id="btnPptx" type="button" ${M.valid ? '' : 'disabled'}>${L('Export PPTX', 'Export PPTX')}</button><button class="btn ghost small" id="btnLoad" type="button">${L('Nahrát jiná data', 'Load other data')}</button>${DATA.source !== 'preload' && window.CI_PRELOAD ? `<button class="linkbtn" id="btnPre" type="button">${L('Vrátit vestavěná data', 'Back to built-in data')}</button>` : ''}${DATA.source !== 'preload' ? `<button class="linkbtn" id="btnForget" type="button">${L('Odstranit data z prohlížeče', 'Remove data from browser')}</button>` : ''}</div>` : '';
   if (DATA) {
+    const setR = r => { RANGE = r; store.set('range', RANGE); rebuild(); chrome(); route(); };
+    $('#period').onchange = e => setR(e.target.value === 'custom' ? { p: 'custom', from: RANGE.from || M.firstAll, to: RANGE.to || M.lastAll } : { p: e.target.value });
+    if ($('#rfrom')) { const upd = () => setR({ p: 'custom', from: $('#rfrom').value, to: $('#rto').value }); $('#rfrom').onchange = upd; $('#rto').onchange = upd; }
+    if ($('#btnPre')) $('#btnPre').onclick = () => { store.raw('data', null); loadPreload(); chrome(); route(); };
     $('#btnPptx').onclick = openExport;
     $('#btnLoad').onclick = () => { location.hash = 'nahrat'; };
-    $('#btnForget').onclick = () => { if (confirm(L('Odstranit načtená data z tohoto prohlížeče? Zadaná skóre assessora zůstanou.', 'Remove the loaded data from this browser? Assessor scores are kept.'))) { store.raw('data', null); DATA = null; chrome(); location.hash = 'nahrat'; route(); } };
+    if ($('#btnForget')) $('#btnForget').onclick = () => { if (confirm(L('Odstranit načtená data z tohoto prohlížeče? Zadaná skóre assessora zůstanou.', 'Remove the loaded data from this browser? Assessor scores are kept.'))) { store.raw('data', null); DATA = null; if (window.CI_PRELOAD) loadPreload(); chrome(); location.hash = DATA ? 'prehled' : 'nahrat'; route(); } };
   }
   $('#srcnote').textContent = L('Data se zpracují jen v tomto prohlížeči a nikam se neodesílají. Hypotézy jsou pracovní odhad CI, ne výsledek assessmentu.', 'Data is processed in this browser only and never sent anywhere. Hypotheses are a working CI estimate, not an assessment result.');
 }
@@ -72,6 +103,10 @@ function route() {
   else if (/^[1-9][a-z]$/.test(h)) { v = 'koncepty'; arg = h; }
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
   const m = $('#main'); m.innerHTML = '';
+  const rb = $('#rangebar');
+  if (DATA && rangeObj() && v !== 'nahrat') { rb.hidden = false; rb.innerHTML = `<span><b>${L('Období', 'Period')}:</b> ${rangeLabel()}</span><span class="muted">${M.valid} ${L('z', 'of')} ${M.validAll} ${L('validních záznamů', 'valid records')}${AN ? ' · ' + L('hypotézy a zjištění platí pro celé období', 'hypotheses and findings refer to the full period') : ''}</span><button class="linkbtn" id="rbAll" type="button">${L('Zobrazit celé období', 'Show all time')}</button>`; $('#rbAll').onclick = () => { RANGE = { p: 'all' }; store.set('range', RANGE); rebuild(); chrome(); route(); }; }
+  else { rb.hidden = true; rb.innerHTML = ''; }
+  if (DATA && !M.valid && v !== 'nahrat') { m.innerHTML = `<h1>${L('V tomto období nejsou žádné záznamy', 'No records in this period')}</h1><p class="lede">${L('Zvolte jiné období v levém panelu.', 'Choose another period in the left panel.')} ${L('Data jsou k dispozici', 'Data is available')} ${dateFmt(M.firstAll)} – ${dateFmt(M.lastAll)}.</p>`; return; }
   ({ nahrat: viewUpload, prehled: viewOverview, koncepty: mm => arg ? viewDetail(arg) : viewConcepts(mm), oblasti: viewAreas, kvalita: viewQuality, zaznamy: viewRecords, assessment: viewAssess }[v] || viewOverview)(m);
   window.scrollTo(0, 0);
 }
@@ -131,7 +166,7 @@ function viewUpload(m) {
 function rebuild() {
   if (!DATA || !DATA._parts) return;
   const parts = DATA._parts, names = DATA.meta.fileNames;
-  const d = CIParse.build(parts); d._parts = parts; d.meta.fileNames = names; setData(d);
+  const d = CIParse.build(parts, rangeObj()); d._parts = parts; d.meta.fileNames = names; d.source = DATA.source; d.saved = DATA.saved; setData(d);
 }
 async function handle(files) {
   const st = $('#upstatus');
@@ -139,9 +174,10 @@ async function handle(files) {
   st.innerHTML = `<p class="muted">${L('Zpracovávám', 'Processing')} ${files.length} ${L('souborů…', 'files…')}</p>`;
   try {
     const d = await CIParse.loadFiles(files);
-    if (!d.meta.total) { st.innerHTML = `<div class="note">${L('V souborech jsem nenašel žádné záznamy Pulse Checkingu.', 'No Pulse Checking records found in the files.')}${warnList(d.meta.warn)}</div>`; return; }
-    setData(d);
+    if (!d.meta.totalAll) { st.innerHTML = `<div class="note">${L('V souborech jsem nenašel žádné záznamy Pulse Checkingu.', 'No Pulse Checking records found in the files.')}${warnList(d.meta.warn)}</div>`; return; }
+    d.source = 'upload';
     const saved = store.raw('data', CIParse.serialize(d));
+    setData(d); rebuild();
     chrome();
     const missing = C.filter(c => !c.stats.n).map(c => c.code);
     st.innerHTML = `<div class="okbox"><b>${L('Načteno', 'Loaded')}: ${M.total} ${L('záznamů', 'records')}, ${M.valid} ${L('validních', 'valid')}, ${M.covered}/${C.length} ${L('konceptů', 'concepts')}.</b>
@@ -153,8 +189,8 @@ const warnList = w => w && w.length ? `<details class="small"><summary>${L('Upoz
 
 function staleBanner() {
   if (!AN) return `<div class="note small">${L('Zobrazují se jen vypočtená data. Pracovní hypotézy a zjištění doplníte nahráním analytické vrstvy (JSON) v části', 'Computed data only. Add working hypotheses and findings by loading the analysis layer (JSON) under')} <a href="#nahrat">${L('Nahrát data', 'Load data')}</a>.</div>`;
-  if (AN.basedOn === M.valid) return '';
-  return `<div class="note small">${L(`Hypotézy a zjištění vycházejí z analýzy CI k ${dateFmt(AN.date)} (${AN.basedOn} záznamů). Nahraná data mají ${M.valid} validních záznamů – čísla a grafy jsou aktuální, texty a hypotézy mohou být zastaralé.`, `Hypotheses and findings come from the CI analysis of ${dateFmt(AN.date)} (${AN.basedOn} records). The loaded data has ${M.valid} valid records – numbers and charts are current, texts and hypotheses may be outdated.`)}</div>`;
+  if (AN.basedOn === M.validAll) return '';
+  return `<div class="note small">${L(`Hypotézy a zjištění vycházejí z analýzy CI k ${dateFmt(AN.date)} (${AN.basedOn} záznamů). Nahraná data mají ${M.validAll} validních záznamů – čísla a grafy jsou aktuální, texty a hypotézy mohou být zastaralé.`, `Hypotheses and findings come from the CI analysis of ${dateFmt(AN.date)} (${AN.basedOn} records). The loaded data has ${M.validAll} valid records – numbers and charts are current, texts and hypotheses may be outdated.`)}</div>`;
 }
 
 /* ---------- radar ---------- */
@@ -175,13 +211,21 @@ function radar() {
   });
   const met = radarState.metric, Ly = radarState.layers;
   const sp = C.map((c, i) => pt(i, c.stats.self));
-  if (Ly.self && met === 'M') g += `<path d="${poly(sp)}" fill="var(--cyan)" fill-opacity=".10" stroke="none"/>`;
+  if (Ly.self && met === 'M' && C.every(c => c.stats.self != null)) g += `<path d="${poly(sp)}" fill="var(--cyan)" fill-opacity=".10" stroke="none"/>`;
   if (Ly.hyp && C.some(hasHyp)) {
     const key = met === 'M' ? 'M' : 'D';
     const hi = C.map((c, i) => pt(i, c[key][1])), lo = C.map((c, i) => pt(i, c[key][0]));
     g += `<path d="${poly(hi)} ${poly(lo.slice().reverse())}" fill="var(--orange)" fill-opacity=".55" fill-rule="evenodd" stroke="var(--orange)" stroke-width="1.4"/>`;
   }
-  if (Ly.self && met === 'M') { g += `<path d="${poly(sp)}" fill="none" stroke="var(--cyan)" stroke-width="2.6" stroke-linejoin="round"/>`; sp.forEach((p, i) => { if (C[i].stats.self != null) g += `<circle cx="${p[0]}" cy="${p[1]}" r="3.4" fill="var(--cyan)"/>`; }); }
+  if (Ly.self && met === 'M') {
+    /* čára jen mezi koncepty, které v období mají data; mezery se nepřemosťují */
+    const segs = []; let cur = [];
+    C.forEach((c, i) => { if (c.stats.self != null) cur.push(sp[i]); else { if (cur.length) segs.push(cur); cur = []; } });
+    if (cur.length) { if (C[0].stats.self != null && segs.length && C[C.length - 1].stats.self != null) segs[0] = cur.concat(segs[0]); else segs.push(cur); }
+    if (C.every(c => c.stats.self != null)) g += `<path d="${poly(sp)}" fill="none" stroke="var(--cyan)" stroke-width="2.6" stroke-linejoin="round"/>`;
+    else segs.forEach(sg => { if (sg.length > 1) g += `<path d="${sg.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--cyan)" stroke-width="2.6" stroke-linejoin="round"/>`; });
+    sp.forEach((p, i) => { if (C[i].stats.self != null) g += `<circle cx="${p[0]}" cy="${p[1]}" r="3.4" fill="var(--cyan)"/>`; });
+  }
   const asv = C.map(c => met === 'M' ? asM(c.code) : asD(c.code));
   if (Ly.as && asv.some(v => v != null)) {
     const ap = C.map((c, i) => pt(i, asv[i]));
@@ -190,9 +234,9 @@ function radar() {
   }
   C.forEach((c, i) => {
     const a = ang(i), rl = R + 32, x = cx + Math.cos(a) * rl, y = cy + Math.sin(a) * rl;
-    const weak = lowEv(c.ev) || c.stats.n < CFG.minRecords;
-    const t = `<b>${c.code} ${esc(cn(c))}</b><br>${L('Sebehodnocení', 'Self-assessment')}: ${fmt(c.stats.self)}<br>${L('Hypotéza', 'Hypothesis')} M ${rng(c.M)} / D ${rng(c.D)}${asM(c.code) != null ? `<br>Assessor M ${fmt(asM(c.code))} / D ${fmt(asD(c.code))}` : ''}<br>n = ${c.stats.n}${c.ev ? `, ${L('důkaz', 'evidence')}: ${ev(c.ev)}` : ''}`;
-    g += `<g data-tip="${esc(t)}" style="cursor:pointer" tabindex="0" role="link" aria-label="${c.code} ${esc(cn(c))}" data-go="${c.code}"><circle cx="${x}" cy="${y}" r="15" fill="var(--bg)" stroke="${weak ? 'var(--orange)' : 'var(--line)'}" ${weak ? 'stroke-dasharray="2 2"' : ''}/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" fill="var(--ink)">${c.code}</text></g>`;
+    const none = !c.stats.n, weak = !none && (lowEv(c.ev) || c.stats.n < CFG.minRecords);
+    const t = `<b>${c.code} ${esc(cn(c))}</b><br>${L('Sebehodnocení', 'Self-assessment')}: ${fmt(c.stats.self)}<br>${L('Hypotéza', 'Hypothesis')} M ${rng(c.M)} / D ${rng(c.D)}${asM(c.code) != null ? `<br>Assessor M ${fmt(asM(c.code))} / D ${fmt(asD(c.code))}` : ''}<br>n = ${c.stats.n}${none ? ' – ' + L('v období bez dat', 'no data in period') : ''}${c.ev ? `, ${L('důkaz', 'evidence')}: ${ev(c.ev)}` : ''}`;
+    g += `<g data-tip="${esc(t)}" style="cursor:pointer" tabindex="0" role="link" aria-label="${c.code} ${esc(cn(c))}" data-go="${c.code}"><circle cx="${x}" cy="${y}" r="15" fill="${none ? 'var(--surface2)' : 'var(--bg)'}" stroke="${weak ? 'var(--orange)' : 'var(--line)'}" ${weak ? 'stroke-dasharray="2 2"' : ''}/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" fill="${none ? 'var(--muted)' : 'var(--ink)'}" ${none ? 'text-decoration="line-through"' : ''}>${c.code}</text></g>`;
   });
   return `<svg viewBox="-10 -10 ${S + 20} ${S + 20}" role="img" aria-label="${L('Pavoučí graf zralosti konceptů', 'Radar chart of concept maturity')}">${g}</svg>`;
 }
@@ -204,7 +248,7 @@ function radarBlock() {
    <button class="chip" data-l="as" aria-pressed="${Ly.as}"><i class="lg-dot" style="background:var(--green-d)"></i>Assessor</button>
    <span style="flex:1"></span>
    <span class="seg"><button data-m="M" aria-pressed="${radarState.metric === 'M'}">Maturity</button><button data-m="D" aria-pressed="${radarState.metric === 'D'}">Deployment</button></span>
-  </div><div class="radarwrap" id="radar">${radar()}</div><div class="legend small" style="justify-content:center;margin-top:6px">${Object.entries(DIMN()).map(([k, v]) => `<span><i class="sw" style="background:${dc(k)}"></i>${v}</span>`).join('')}</div><p class="small muted" style="text-align:center;margin:6px 0 0">${L('Kód v čárkovaném kroužku = slabý důkaz nebo málo záznamů. Klikněte na kód pro detail.', 'Code in a dashed circle = weak evidence or few records. Click a code for detail.')}</p>`;
+  </div><div class="radarwrap" id="radar">${radar()}</div><div class="legend small" style="justify-content:center;margin-top:6px">${Object.entries(DIMN()).map(([k, v]) => `<span><i class="sw" style="background:${dc(k)}"></i>${v}</span>`).join('')}</div><p class="small muted" style="text-align:center;margin:6px 0 0">${L('Kód v čárkovaném kroužku = slabý důkaz nebo málo záznamů; přeškrtnutý šedý = v období bez dat. Klikněte na kód pro detail.', 'Code in a dashed circle = weak evidence or few records; struck-through grey = no data in period. Click a code for detail.')}</p>`;
 }
 function bindRadar(scope) {
   scope.querySelector('#rtog').onclick = e => {
@@ -244,7 +288,7 @@ function areaGap() {
   const others = M.areaSelf.map((a, k) => ({ ...a, k })).filter(a => a.k !== MGMT && a.mean != null && a.n >= 5).sort((a, b) => a.mean - b.mean);
   return mg && mg.mean != null && others.length ? { mg: mg.mean, low: others[0].mean, lowName: AREA_SHORT()[others[0].k] } : null;
 }
-window.CIApp = { get: () => ({ DATA, C, M, AN, AS, SQ, CHK, asM, asD, hypAvg, areaGap, lang, L, fmt, rng, cn, cl, qt, ev, ml, dateFmt, DIMN, AREA_SHORT }) };
+window.CIApp = { get: () => ({ rangeLabel, ranged: !!rangeObj(), DATA, C, M, AN, AS, SQ, CHK, asM, asD, hypAvg, areaGap, lang, L, fmt, rng, cn, cl, qt, ev, ml, dateFmt, DIMN, AREA_SHORT }) };
 
 /* ---------- views ---------- */
 function viewOverview(m) {
@@ -477,7 +521,14 @@ function openExport() {
 /* ---------- start ---------- */
 const savedAn = store.raw('analysis');
 if (savedAn && !window.CI_ANALYSIS) { try { window.CI_ANALYSIS = JSON.parse(savedAn); } catch (e) { store.raw('analysis', null); } }
+function loadPreload() {
+  if (!window.CI_PRELOAD) return false;
+  const d = CIParse.deserialize(JSON.stringify(window.CI_PRELOAD), rangeObj()); d.source = 'preload'; setData(d); return true;
+}
 const saved = store.raw('data');
-if (saved) { try { setData(CIParse.deserialize(saved)); } catch (e) { store.raw('data', null); } }
+let savedObj = null;
+if (saved) { try { savedObj = CIParse.deserialize(saved, rangeObj()); savedObj.source = 'upload'; } catch (e) { store.raw('data', null); } }
+if (window.CI_PRELOAD && (!savedObj || (savedObj.saved || '') < (window.CI_PRELOAD.saved || ''))) { if (savedObj) store.raw('data', null); loadPreload(); }
+else if (savedObj) setData(savedObj);
 chrome(); route();
 })();
