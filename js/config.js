@@ -71,6 +71,12 @@ window.CI_CONFIG = {
      Index otázky je od 0 v pořadí šablony. */
   reversed: { '5a': [3] },
 
+  /* Převod starších odpovědí Ano/Ne na škálu 0–5, aby skóre pokrylo celou historii.
+     Kalibrace (12/2026): podíl „Ne“ u Ano/Ne záznamů je 9 %; nejnižších 9 % číselných
+     odpovědí má průměr 2,5, zbytek 4,0. Vypnout lze přepínačem v aplikaci. */
+  binaryMap: { 'Ano': 4.0, 'Ne': 2.5 },
+  includeBinary: true,
+
   /* Cíle sebehodnocení v % (průměr kontrolních otázek 0–5 → %). Poslední rok = hlavní cíl.
      Cíle pro jednotlivé koncepty lze přepsat v conceptTargets, např. { '3e': { '2027': 70 } }. */
   targets: {},   /* rok → cíl v %, např. { '2027': 80 }; interní hodnoty raději v soukromé analytické vrstvě (JSON, pole targets) */

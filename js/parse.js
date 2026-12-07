@@ -99,7 +99,10 @@
     const A = window.CI_ANALYSIS || null;
     const REV = CFG.reversed || (A && A.reversed) || {};
     const isRev = (code, i) => (REV[code] || []).includes(i);
-    const scored = r => r.s.map((x, i) => typeof x === 'number' ? (isRev(r.c, i) ? 5 - x : x) : null).filter(x => x !== null);
+    const BM = CFG.binaryMap || {}, incB = CFG.includeBinary !== false;
+    const val = x => typeof x === 'number' ? x : (incB && (x === 'Ano' || x === 'Ne') && BM[x] != null ? BM[x] : null);
+    const scored = r => r.s.map((x, i) => { const v = val(x); return v === null ? null : (isRev(r.c, i) ? 5 - v : v); }).filter(x => x !== null);
+    const hasScore = r => r.scale === 'num' || (incB && r.scale === 'bin');
     const byId = new Map(); const questions = {}, tnames = {}; const warn = [];
     parts.forEach(p => { warn.push(...p.warn); Object.assign(tnames, p.names); Object.entries(p.questions).forEach(([c, q]) => { if (!questions[c] || q.length > questions[c].length) questions[c] = q; }); p.rows.forEach(r => byId.set(r.id, r)); });
     const full = [...byId.values()];
@@ -127,7 +130,7 @@
       const bv = bin.flatMap(r => r.s.filter(x => x === 'Ano' || x === 'Ne'));
       const nv = num.flatMap(r => r.s.filter(x => typeof x === 'number'));
       const mats = rs.map(r => r.mn).filter(x => x != null);
-      const sv = num.flatMap(scored);
+      const scR = rs.filter(hasScore), sv = scR.flatMap(scored);
       const qs = (questions[code] || []).map((t, i) => {
         const vals = rs.map(r => r.s[i]);
         const b = vals.filter(x => x === 'Ano' || x === 'Ne'), n = vals.filter(x => typeof x === 'number');
@@ -148,7 +151,7 @@
         stats: {
           n: rs.length, locs: new Set(rs.map(r => r.loc)).size, areas: new Set(rs.map(r => r.ai)).size,
           yes: bv.length ? Math.round(bv.filter(x => x === 'Ano').length / bv.length * 100) : null,
-          mean: round(mean(nv)), self: round(mean(sv)), selfN: num.length, label: round(mean(mats), 1),
+          mean: round(mean(nv)), self: round(mean(sv)), selfN: scR.length, selfNnum: num.length, selfNbin: scR.length - num.length, label: round(mean(mats), 1),
           best: rs.filter(r => (CFG.maturity[r.m] || 0) === 5).length, drafts: ds.length,
           empty: rs.filter(r => r.empty).length, mgmt: rs.filter(r => CFG.areas[r.ai] && CFG.areas[r.ai].management).length,
           first: iso(dates[0]), last: iso(dates[dates.length - 1])
@@ -163,15 +166,21 @@
     const matdist = {}; Object.keys(CFG.maturity).filter(k => CFG.maturity[k] > 0).forEach(k => matdist[k] = v.filter(r => r.m === k).length);
     const half = d => d ? `${d.getFullYear()} H${d.getMonth() < 6 ? 1 : 2}` : null;
     const halves = [...new Set(v.map(r => half(r.date)).filter(Boolean))].sort();
-    const trend = halves.map(h => { const g = num.filter(r => half(r.date) === h); const gl = v.filter(r => half(r.date) === h && r.mn != null); return { h, mean: round(mean(g.flatMap(scored))), n: g.length, label: round(mean(gl.map(r => r.mn))), nl: gl.length, num: g.length > 0 }; });
+    const scV = v.filter(hasScore);
+    const trend = halves.map(h => { const g = scV.filter(r => half(r.date) === h); const gl = v.filter(r => half(r.date) === h && r.mn != null); return { h, mean: round(mean(g.flatMap(scored))), n: g.length, nNum: g.filter(r => r.scale === 'num').length, label: round(mean(gl.map(r => r.mn))), nl: gl.length, num: g.some(r => r.scale === 'num') }; });
     const auth = {}; v.forEach(r => auth[r.au] = (auth[r.au] || 0) + 1);
     const top6 = Object.values(auth).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
-    const areaSelf = CFG.areas.map((a, k) => { const g = num.filter(r => r.ai === k); const gl = v.filter(r => r.ai === k && r.mn != null); return { a: a.cs, mean: round(mean(g.flatMap(scored))), n: g.length, nAll: v.filter(r => r.ai === k).length, label: round(mean(gl.map(r => r.mn))) }; });
+    const areaSelf = CFG.areas.map((a, k) => { const g = scV.filter(r => r.ai === k); const gl = v.filter(r => r.ai === k && r.mn != null); return { a: a.cs, mean: round(mean(g.flatMap(scored))), n: g.length, nAll: v.filter(r => r.ai === k).length, label: round(mean(gl.map(r => r.mn))) }; });
     const dts = v.map(r => r.date).filter(Boolean).sort((a, b) => a - b);
     const firstNum = num.map(r => r.date).filter(Boolean).sort((a, b) => a - b)[0];
     const lastBin = bin.map(r => r.date).filter(Boolean).sort((a, b) => b - a)[0];
 
+    const nSorted = nvals.slice().sort((a, b) => a - b);
+    const pYes = bvals.length ? bvals.filter(x => x === 'Ano').length / bvals.length : null;
+    let calib = null;
+    if (pYes != null && nSorted.length >= 30) { const k = Math.round(nSorted.length * (1 - pYes)); const lo = nSorted.slice(0, k), hi = nSorted.slice(k); calib = { ne: round(mean(lo)), ano: round(mean(hi)), pNe: round(1 - pYes, 3), nNum: nSorted.length, nBin: bvals.length }; }
     const meta = {
+      calib,
       totalAll: full.length, validAll: vFull.length, firstAll: dFull[0] || '', lastAll: dFull[dFull.length - 1] || '', range: rg,
       total: all.length, valid: v.length, drafts: all.filter(r => !r.done).length, tests: all.filter(r => r.test).length,
       files: parts.length,
@@ -182,7 +191,7 @@
       best: v.filter(r => (CFG.maturity[r.m] || 0) === 5).length,
       bestEmpty: v.filter(r => (CFG.maturity[r.m] || 0) === 5 && r.empty).length,
       empty: v.filter(r => r.empty).length,
-      selfMean: round(mean(num.flatMap(scored))), selfN: num.length, labelMean: round(mean(v.map(r => r.mn).filter(x => x != null))),
+      selfMean: round(mean(scV.flatMap(scored))), selfN: scV.length, selfNnum: num.length, selfNbin: scV.length - num.length, includeBinary: incB, binaryMap: BM, labelMean: round(mean(v.map(r => r.mn).filter(x => x != null))),
       noScore: concepts.filter(c => c.stats.self == null).length, thinScore: concepts.filter(c => c.stats.selfN > 0 && c.stats.selfN < 3).length,
       areaSelf, trend, top6, authors: Object.keys(auth).length,
       first: iso(dts[0]), last: iso(dts[dts.length - 1]),

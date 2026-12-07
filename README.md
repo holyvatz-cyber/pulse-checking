@@ -24,7 +24,7 @@ Nahrajete exporty z POKA, aplikace vše spočítá a zobrazí – pavoučí graf
 | Co | Jak |
 |---|---|
 | Validní záznam | stav *Dokončeno*, alespoň jedna odpověď, není testovací |
-| Sebehodnocení (skóre) | průměr číselných odpovědí na kontrolní otázky 0–5, uváděný v % (5 = 100 %, zaokrouhleno na celé %); obrácené otázky (`reversed` v `config.js`) se počítají jako 5 − x. Záznamy na škále Ano/Ne do skóre nevstupují. |
+| Sebehodnocení (skóre) | průměr číselných odpovědí na kontrolní otázky 0–5, uváděný v % (5 = 100 %, zaokrouhleno na celé %); obrácené otázky (`reversed` v `config.js`) se počítají jako 5 − x. Starší odpovědi Ano/Ne se převádějí na škálu (`binaryMap` v `config.js`, výchozí Ano = 4,0, Ne = 2,5 – kalibrováno tak, aby podíl „Ne“ odpovídal stejně velkému nejnižšímu podílu číselných odpovědí); převod lze v aplikaci vypnout. |
 | Cíle | `targets` v analytické vrstvě (JSON) nebo v `config.js`, rok → %. Poslední rok je hlavní cíl. Stav konceptu: splňuje hlavní cíl / splňuje jen předchozí / pod cílem; počítá se ze zobrazeného celého %. |
 | Slovní popisek | *Úroveň zralosti* → 0–5 (Fáze učení 1, Děláme to dobře 3, Jsme pokročilí 4, Nejlepší v Knauf 5), jen pro srovnání |
 | Škály | Ano/Ne a 0–5 se nesčítají, zobrazují se zvlášť |
