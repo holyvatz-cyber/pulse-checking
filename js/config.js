@@ -66,6 +66,11 @@ window.CI_CONFIG = {
     'Jsme v tom nejlepší v Knauf': 'Best in Knauf'
   },
 
+  /* Sebehodnocení = průměr číselných odpovědí na kontrolní otázky (0–5).
+     Obrácené otázky (vysoká hodnota = špatně) se pro skóre převrací (5 − x).
+     Index otázky je od 0 v pořadí šablony. */
+  reversed: { '5a': [3] },
+
   /* Prahy pro upozornění */
   minRecords: 8
 };

@@ -68,11 +68,12 @@
       const s = slide(L('Shrnutí', 'Summary'), (S.ranged ? S.rangeLabel() + ' · ' : '') + L(`${M.valid} validních z ${M.total} záznamů · ${range}`, `${M.valid} valid of ${M.total} records · ${range}`));
       const hm = S.hypAvg('M'), hd = S.hypAvg('D');
       const tw = hasHyp ? 3.0 : 4.2;
-      tile(s, X0, 1.65, tw, 1.65, fmt(M.selfMean), L('Průměrné sebehodnocení zralosti (0–5)', 'Mean self-assessed maturity (0–5)'), COL.cyan);
+      tile(s, X0, 1.65, tw, 1.65, fmt(M.selfMean), L(`Sebehodnocení – kontrolní otázky 0–5 (${M.selfN} záznamů)`, `Self-assessment – check questions 0–5 (${M.selfN} records)`), COL.cyan);
       if (hasHyp) { tile(s, X0 + tw + 0.25, 1.65, tw, 1.65, fmt(hm), L('Pracovní hypotéza Maturity', 'Working hypothesis – Maturity'), COL.orange); tile(s, X0 + 2 * (tw + 0.25), 1.65, tw, 1.65, fmt(hd), L('Pracovní hypotéza Deployment', 'Working hypothesis – Deployment'), COL.orange); }
       const gap = S.areaGap();
       const facts = [];
       if (M.yes != null) facts.push(L(`${M.yes} % odpovědí „Ano“ na binární škále; ${M.allyes} z ${M.nbin} záznamů nemá jediné „Ne“ – stropový efekt.`, `${M.yes} % “Yes” on the binary scale; ${M.allyes} of ${M.nbin} records contain no “No” – ceiling effect.`));
+      if (M.noScore) facts.push(L(`${M.noScore} z ${C.length} konceptů nemá žádné číselné hodnocení, dalších ${M.thinScore} jen 1–2 záznamy – skóre stojí na ${M.selfN} záznamech.`, `${M.noScore} of ${C.length} concepts have no numeric scores, another ${M.thinScore} only 1–2 records – the score rests on ${M.selfN} records.`));
       facts.push(L(`${M.best}× „Jsme v tom nejlepší v Knauf“, z toho ${M.bestEmpty}× bez konkrétní příležitosti ke zlepšení.`, `${M.best}× “Best in Knauf”, ${M.bestEmpty}× without a concrete improvement opportunity.`));
       if (gap) facts.push(L(`Vedení se hodnotí ${fmt(gap.mg)}, ${gap.lowName} ${fmt(gap.low)}.`, `Management rates itself ${fmt(gap.mg)}, ${gap.lowName} ${fmt(gap.low)}.`));
       facts.push(L(`${M.lowCount} z ${C.length} konceptů má méně než ${CFG.minRecords} validních záznamů; ${Math.round(M.top6 / M.valid * 100)} % záznamů pochází od 6 autorů.`, `${M.lowCount} of ${C.length} concepts have fewer than ${CFG.minRecords} valid records; ${Math.round(M.top6 / M.valid * 100)} % of records come from 6 authors.`));
@@ -91,7 +92,7 @@
     {
       const s = slide(L('Profil zralosti – 25 konceptů', 'Maturity profile – 25 concepts'), L('Škála 0–5 dle CI Assessment Frameworku', 'Scale 0–5 per the CI Assessment Framework'));
       const labels = C.map(c => c.code);
-      const data = [{ name: L('Sebehodnocení', 'Self-assessment'), labels: C.map(c => c.stats.n ? c.code : c.code + ' (–)'), values: C.map(c => c.stats.self ?? 0) }];
+      const data = [{ name: L('Sebehodnocení', 'Self-assessment'), labels: C.map(c => c.stats.self != null ? c.code : c.code + ' (–)'), values: C.map(c => c.stats.self ?? 0) }];
       const colors = [COL.cyan];
       if (hasHyp) { data.push({ name: L('Hypotéza Maturity (střed)', 'Maturity hypothesis (mid)'), labels, values: C.map(c => c.M[0] != null ? (c.M[0] + c.M[1]) / 2 : 0) }); colors.push(COL.orange); }
       if (showAs) { data.push({ name: 'Assessor Maturity', labels, values: C.map(c => S.asM(c.code) ?? 0) }); colors.push(COL.lgreen); }
@@ -100,11 +101,11 @@
         showLegend: true, legendPos: 'b', legendFontSize: 10, legendFontFace: F });
       const x2 = X0 + 7.9, w2 = CW - 7.9;
       txt(s, L('Jak číst graf', 'How to read the chart'), x2, 1.6, w2, 0.35, { fontSize: 14, bold: true, color: COL.blue });
-      const notes = [L('Sebehodnocení = průměr popisku „Úroveň zralosti“ převedený na 0–5.', 'Self-assessment = mean of the “Maturity level” label converted to 0–5.')];
+      const notes = [L(`Sebehodnocení = průměr číselných odpovědí na kontrolní otázky (0–5), ${M.selfN} záznamů od ${dateFmt(M.firstNum)}; starší záznamy Ano/Ne nevstupují.`, `Self-assessment = mean of numeric check-question answers (0–5), ${M.selfN} records since ${dateFmt(M.firstNum)}; older Yes/No records not included.`)];
       if (hasHyp) notes.push(L('Hypotéza = odhad CI z obsahu komentářů a rozporů, k ověření na místě. V grafu střed rozpětí.', 'Hypothesis = CI estimate from comment content and contradictions, to verify on site. Mid-point of the range shown.'));
       if (showAs) notes.push(L('Assessor = skóre zadané po assessmentu.', 'Assessor = score entered after the assessment.'));
       notes.push(L('Největší rozdíl mezi sebehodnocením a hypotézou ukazuje, kam zaměřit shopfloor tour.', 'The largest gap between self-assessment and hypothesis shows where to focus the shopfloor tour.'));
-      if (C.some(c => !c.stats.n)) notes.push(L('Kód s „(–)“ nemá v období žádný záznam; hodnota 0 není nulová zralost.', 'A code marked “(–)” has no records in the period; the 0 is not zero maturity.'));
+      if (C.some(c => c.stats.self == null)) notes.push(L('Kód s „(–)“ nemá žádné číselné hodnocení; hodnota 0 v grafu není nulová zralost.', 'A code marked “(–)” has no numeric scores; the 0 in the chart is not zero maturity.'));
       s.addText(bullets(notes, 11), { x: x2, y: 2.0, w: w2, h: 2.6, fontFace: F, valign: 'top', margin: 0 });
       txt(s, L('Dimenze', 'Dimensions'), x2, 4.8, w2, 0.3, { fontSize: 12, bold: true, color: COL.blue });
       Object.entries(D).forEach(([k, v], i) => { s.addShape(pptx.ShapeType.rect, { x: x2, y: 5.2 + i * 0.32, w: 0.18, h: 0.18, fill: { color: DIMC[k] }, line: { color: DIMC[k] } }); txt(s, `${k}  ${v}  (${C.filter(c => c.dim == k).map(c => c.code).join(', ')})`, x2 + 0.3, 5.15 + i * 0.32, w2 - 0.3, 0.3, { fontSize: 10 }); });
@@ -135,13 +136,13 @@
 
     /* 6 Areas */
     {
-      const s = slide(L('Oblasti závodu', 'Plant areas'), L('Sebehodnocená zralost a počet Pulse Checků podle oblasti', 'Self-assessed maturity and number of Pulse Checks by area'));
+      const s = slide(L('Oblasti závodu', 'Plant areas'), L('Sebehodnocení (kontrolní otázky 0–5) a počet Pulse Checků podle oblasti', 'Self-assessment (check questions 0–5) and number of Pulse Checks by area'));
       s.addChart(pptx.ChartType.bar, [{ name: L('Sebehodnocení', 'Self-assessment'), labels: AS_, values: M.areaSelf.map(a => a.mean ?? 0) }], {
         x: X0, y: 1.55, w: 6.3, h: 5.0, barDir: 'bar', chartColors: [COL.cyan], valAxisMinVal: 0, valAxisMaxVal: 5, valAxisMajorUnit: 1, catAxisOrientation: 'maxMin',
         showValue: true, dataLabelFormatCode: '0.0', dataLabelFontSize: 10, dataLabelFontFace: F, catAxisLabelFontSize: 11, catAxisLabelFontFace: F, valAxisLabelFontSize: 9, valAxisLabelFontFace: F,
-        showTitle: true, title: L('Sebehodnocená zralost (0–5)', 'Self-assessed maturity (0–5)'), titleFontSize: 12, titleFontFace: F, titleColor: COL.blue, valGridLine: { color: COL.grey2, size: 0.5 }
+        showTitle: true, title: L('Sebehodnocení – kontrolní otázky (0–5)', 'Self-assessment – check questions (0–5)'), titleFontSize: 12, titleFontFace: F, titleColor: COL.blue, valGridLine: { color: COL.grey2, size: 0.5 }
       });
-      s.addChart(pptx.ChartType.bar, [{ name: 'n', labels: AS_, values: M.areaSelf.map(a => a.n) }], {
+      s.addChart(pptx.ChartType.bar, [{ name: 'n', labels: AS_, values: M.areaSelf.map(a => a.nAll) }], {
         x: X0 + 6.6, y: 1.55, w: CW - 6.6, h: 5.0, barDir: 'bar', chartColors: [COL.blue], catAxisOrientation: 'maxMin', showValue: true, dataLabelFontSize: 10, dataLabelFontFace: F,
         catAxisLabelFontSize: 11, catAxisLabelFontFace: F, valAxisLabelFontSize: 9, valAxisLabelFontFace: F, showTitle: true, title: L('Počet validních Pulse Checků', 'Valid Pulse Checks'), titleFontSize: 12, titleFontFace: F, titleColor: COL.blue, valGridLine: { color: COL.grey2, size: 0.5 }
       });
@@ -170,8 +171,8 @@
       const md = Object.entries(M.matdist);
       s.addChart(pptx.ChartType.bar, [{ name: L('Záznamy', 'Records'), labels: md.map(e => ml(e[0])), values: md.map(e => e[1]) }], {
         x: X0 + CW / 2 + 0.2, y: 2.9, w: CW / 2 - 0.2, h: 3.6, chartColors: [COL.blue], showValue: true, dataLabelFontSize: 10, dataLabelFontFace: F, catAxisLabelFontFace: F, valAxisLabelFontFace: F, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
-        showTitle: true, title: L('Sebehodnocená úroveň zralosti', 'Self-assessed maturity level'), titleFontSize: 12, titleFontFace: F, titleColor: COL.blue, valGridLine: { color: COL.grey2, size: 0.5 } });
-      txt(s, L('Popisky zralosti nemají ekvivalent úrovně 2 Frameworku – kdo je „mezi“, volí „Děláme to dobře“ (= 3). Převod proto zralost nadhodnocuje.', 'The maturity labels have no equivalent of Framework level 2 – anyone “in between” picks “We do it well” (= 3), so the conversion overstates maturity.'), X0, 6.6, CW, 0.3, { fontSize: 9.5, italic: true, color: COL.muted });
+        showTitle: true, title: L(`Slovní popisek zralosti (průměr ${fmt(M.labelMean)}, mimo skóre)`, `Verbal maturity label (mean ${fmt(M.labelMean)}, not in score)`), titleFontSize: 12, titleFontFace: F, titleColor: COL.blue, valGridLine: { color: COL.grey2, size: 0.5 } });
+      txt(s, L(`Skóre = průměr kontrolních otázek 0–5 (${M.selfN} záznamů od ${dateFmt(M.firstNum)}). ${M.noScore} z ${C.length} konceptů nemá žádné číselné hodnocení. Slovní popisek dává ${fmt(M.labelMean)} a do skóre nevstupuje.`, `Score = mean of check questions 0–5 (${M.selfN} records since ${dateFmt(M.firstNum)}). ${M.noScore} of ${C.length} concepts have no numeric scores. The verbal label gives ${fmt(M.labelMean)} and is not part of the score.`), X0, 6.6, CW, 0.3, { fontSize: 9.5, italic: true, color: COL.muted });
     }
 
     /* 9 Assessor */
@@ -207,7 +208,7 @@
         const st = c.stats;
         const s = slide(`${c.code}  ${cn(c)}`, `${c.dim} ${D[c.dim]}`);
         s.addShape(pptx.ShapeType.rect, { x: 0, y: 0.32, w: 0.22, h: 0.6, fill: { color: DIMC[c.dim] }, line: { color: DIMC[c.dim] } });
-        const mets = [[st.n, L('záznamů', 'records')], [st.areas, L('oblastí', 'areas')], [st.yes != null ? `${st.yes} %` : '–', L('„Ano“', '“Yes”')], [fmt(st.mean), L('průměr 0–5', 'mean 0–5')], [fmt(st.self), L('sebehodnocení', 'self-assessment')]];
+        const mets = [[st.n, L('záznamů', 'records')], [st.areas, L('oblastí', 'areas')], [st.yes != null ? `${st.yes} %` : '–', L('„Ano“', '“Yes”')], [fmt(st.label), L('popisek zralosti', 'maturity label')], [fmt(st.self), L(`sebehodnocení (n=${st.selfN})`, `self-assessment (n=${st.selfN})`)]];
         if (hasHyp) mets.push([rng(c.M), L('hypotéza M', 'hypothesis M')], [rng(c.D), L('hypotéza D', 'hypothesis D')], [ev(c.ev), L('síla důkazu', 'evidence')]);
         if (showAs && S.asM(c.code) != null) mets.push([`${fmt(S.asM(c.code))} / ${fmt(S.asD(c.code))}`, 'Assessor M / D']);
         const mw = CW / mets.length;

@@ -10,7 +10,7 @@ const store = {
 };
 let lang = store.get('lang', 'cs');
 const L = (cs, en) => lang === 'en' ? en : cs;
-const fmt = x => { if (x == null || isNaN(x)) return '–'; const v = (Math.round(x * 10) / 10).toString(); return lang === 'en' ? v : v.replace('.', ','); };
+const fmt = x => { if (x == null || isNaN(x)) return '–'; const v = (Math.round(x * 10) / 10).toFixed(1); return lang === 'en' ? v : v.replace('.', ','); };
 const rng = a => a[0] == null ? '–' : (a[0] === a[1] ? fmt(a[0]) : fmt(a[0]) + '–' + fmt(a[1]));
 const dateFmt = d => { if (!d) return '–'; const [y, m, dd] = d.split('-'); return lang === 'en' ? `${+dd} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${y}` : `${+dd}. ${+m}. ${y}`; };
 
@@ -234,9 +234,9 @@ function radar() {
   }
   C.forEach((c, i) => {
     const a = ang(i), rl = R + 32, x = cx + Math.cos(a) * rl, y = cy + Math.sin(a) * rl;
-    const none = !c.stats.n, weak = !none && (lowEv(c.ev) || c.stats.n < CFG.minRecords);
-    const t = `<b>${c.code} ${esc(cn(c))}</b><br>${L('Sebehodnocení', 'Self-assessment')}: ${fmt(c.stats.self)}<br>${L('Hypotéza', 'Hypothesis')} M ${rng(c.M)} / D ${rng(c.D)}${asM(c.code) != null ? `<br>Assessor M ${fmt(asM(c.code))} / D ${fmt(asD(c.code))}` : ''}<br>n = ${c.stats.n}${none ? ' – ' + L('v období bez dat', 'no data in period') : ''}${c.ev ? `, ${L('důkaz', 'evidence')}: ${ev(c.ev)}` : ''}`;
-    g += `<g data-tip="${esc(t)}" style="cursor:pointer" tabindex="0" role="link" aria-label="${c.code} ${esc(cn(c))}" data-go="${c.code}"><circle cx="${x}" cy="${y}" r="15" fill="${none ? 'var(--surface2)' : 'var(--bg)'}" stroke="${weak ? 'var(--orange)' : 'var(--line)'}" ${weak ? 'stroke-dasharray="2 2"' : ''}/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" fill="${none ? 'var(--muted)' : 'var(--ink)'}" ${none ? 'text-decoration="line-through"' : ''}>${c.code}</text></g>`;
+    const none = !c.stats.n, noS = c.stats.self == null, weak = !noS && (lowEv(c.ev) || c.stats.n < CFG.minRecords);
+    const t = `<b>${c.code} ${esc(cn(c))}</b><br>${L('Sebehodnocení', 'Self-assessment')}: ${c.stats.self != null ? fmt(c.stats.self) + ` (${L('kontrolní otázky', 'check questions')}, n=${c.stats.selfN})` : L('– bez číselného hodnocení', '– no numeric scores')}<br>${L('Hypotéza', 'Hypothesis')} M ${rng(c.M)} / D ${rng(c.D)}${asM(c.code) != null ? `<br>Assessor M ${fmt(asM(c.code))} / D ${fmt(asD(c.code))}` : ''}<br>n = ${c.stats.n}${none ? ' – ' + L('v období bez dat', 'no data in period') : ''}${c.ev ? `, ${L('důkaz', 'evidence')}: ${ev(c.ev)}` : ''}`;
+    g += `<g data-tip="${esc(t)}" style="cursor:pointer" tabindex="0" role="link" aria-label="${c.code} ${esc(cn(c))}" data-go="${c.code}"><circle cx="${x}" cy="${y}" r="15" fill="${noS ? 'var(--surface2)' : 'var(--bg)'}" stroke="${weak ? 'var(--orange)' : 'var(--line)'}" ${weak ? 'stroke-dasharray="2 2"' : ''}/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="700" fill="${noS ? 'var(--muted)' : 'var(--ink)'}" ${none ? 'text-decoration="line-through"' : ''}>${c.code}</text></g>`;
   });
   return `<svg viewBox="-10 -10 ${S + 20} ${S + 20}" role="img" aria-label="${L('Pavoučí graf zralosti konceptů', 'Radar chart of concept maturity')}">${g}</svg>`;
 }
@@ -248,7 +248,7 @@ function radarBlock() {
    <button class="chip" data-l="as" aria-pressed="${Ly.as}"><i class="lg-dot" style="background:var(--green-d)"></i>Assessor</button>
    <span style="flex:1"></span>
    <span class="seg"><button data-m="M" aria-pressed="${radarState.metric === 'M'}">Maturity</button><button data-m="D" aria-pressed="${radarState.metric === 'D'}">Deployment</button></span>
-  </div><div class="radarwrap" id="radar">${radar()}</div><div class="legend small" style="justify-content:center;margin-top:6px">${Object.entries(DIMN()).map(([k, v]) => `<span><i class="sw" style="background:${dc(k)}"></i>${v}</span>`).join('')}</div><p class="small muted" style="text-align:center;margin:6px 0 0">${L('Kód v čárkovaném kroužku = slabý důkaz nebo málo záznamů; přeškrtnutý šedý = v období bez dat. Klikněte na kód pro detail.', 'Code in a dashed circle = weak evidence or few records; struck-through grey = no data in period. Click a code for detail.')}</p>`;
+  </div><div class="radarwrap" id="radar">${radar()}</div><div class="legend small" style="justify-content:center;margin-top:6px">${Object.entries(DIMN()).map(([k, v]) => `<span><i class="sw" style="background:${dc(k)}"></i>${v}</span>`).join('')}</div><p class="small muted" style="text-align:center;margin:6px 0 0">${L('Modrá = průměr kontrolních otázek 0–5. Šedý kód = bez číselného hodnocení (přeškrtnutý = bez záznamů vůbec); čárkovaný kroužek = slabý důkaz nebo málo záznamů. Klikněte na kód pro detail.', 'Blue = mean of check questions 0–5. Grey code = no numeric scores (struck through = no records at all); dashed circle = weak evidence or few records. Click a code for detail.')}</p>`;
 }
 function bindRadar(scope) {
   scope.querySelector('#rtog').onclick = e => {
@@ -266,7 +266,7 @@ function scaleHTML(c) {
   let h = '<div class="scale"><div class="track"></div>';
   for (let i = 0; i <= 5; i++) h += `<div class="tick" style="left:${p(i)}"></div>`;
   if (hasHyp(c)) { const lo = c.M[0], hi = Math.max(c.M[1], lo + .12); h += `<div class="band" style="left:${p(lo)};width:calc(${p(hi)} - ${p(lo)})" data-tip="${L('Hypotéza Maturity', 'Maturity hypothesis')} ${rng(c.M)}"></div>`; }
-  if (c.stats.self != null) h += `<div class="dot self" style="left:${p(c.stats.self)}" data-tip="${L('Sebehodnocení', 'Self-assessment')} ${fmt(c.stats.self)} (n=${c.stats.n})"></div>`;
+  if (c.stats.self != null) h += `<div class="dot self" style="left:${p(c.stats.self)}" data-tip="${L('Sebehodnocení (kontrolní otázky)', 'Self-assessment (check questions)')} ${fmt(c.stats.self)} (n=${c.stats.selfN})"></div>`;
   if (asM(c.code) != null) h += `<div class="dot as" style="left:${p(asM(c.code))}" data-tip="Assessor ${fmt(asM(c.code))}"></div>`;
   return h + '</div>';
 }
@@ -295,6 +295,7 @@ function viewOverview(m) {
   const hm = hypAvg('M'), hd = hypAvg('D'), gap = areaGap();
   const facts = [];
   if (M.yes != null) facts.push([`${M.yes} %`, L(`odpovědí „Ano“ na binární škále; ${M.allyes} z ${M.nbin} záznamů nemá jediné „Ne“`, `“Yes” answers on the binary scale; ${M.allyes} of ${M.nbin} records contain no “No” at all`)]);
+  if (M.noScore) facts.push([`${M.noScore} / ${C.length}`, L(`konceptů nemá žádné číselné hodnocení, dalších ${M.thinScore} jen 1–2 záznamy`, `concepts have no numeric scores at all, another ${M.thinScore} only 1–2 records`)]);
   facts.push([`${M.best}×`, L(`„Jsme v tom nejlepší v Knauf“, ${M.bestEmpty}× bez jediné konkrétní příležitosti`, `“Best in Knauf”, ${M.bestEmpty}× without a single concrete opportunity`)]);
   if (gap) facts.push([`${fmt(gap.mg)} / ${fmt(gap.low)}`, L(`sebehodnocení vedení vs. ${gap.lowName}`, `self-assessment of management vs. ${gap.lowName}`)]);
   facts.push([`${M.lowCount} / ${C.length}`, L(`konceptů má méně než ${CFG.minRecords} validních záznamů`, `concepts have fewer than ${CFG.minRecords} valid records`)]);
@@ -310,6 +311,7 @@ function viewOverview(m) {
         <h2>${hm != null ? L('Rozdíl mezi vnímáním a důkazy', 'Perception vs. evidence') : L('Sebehodnocení v číslech', 'Self-assessment in numbers')}</h2>
         <div class="gapnums"><div class="n self">${fmt(M.selfMean)}<span class="lbl">${L('sebehodnocení', 'self-assessment')}</span></div>${hm != null ? `<div class="arrow" aria-hidden="true">→</div><div class="n hyp">${fmt(hm)}<span class="lbl">${L('hypotéza zralosti', 'maturity hypothesis')}</span></div>` : ''}</div>
         ${hd != null ? `<p class="small muted" style="margin:10px 0 0">${L(`Deployment podle hypotézy ${fmt(hd)}.`, `Deployment hypothesis ${fmt(hd)}.`)}</p>` : ''}
+        <p class="small muted" style="margin:8px 0 0">${M.selfMean != null ? L(`Sebehodnocení = průměr číselných odpovědí na kontrolní otázky (0–5) z ${M.selfN} záznamů od ${dateFmt(M.firstNum)}. Starší záznamy (Ano/Ne) do něj nevstupují. Pro srovnání: slovní popisek zralosti dává ${fmt(M.labelMean)}.`, `Self-assessment = mean of numeric check-question answers (0–5) from ${M.selfN} records since ${dateFmt(M.firstNum)}. Older Yes/No records are not included. For comparison, the verbal maturity label gives ${fmt(M.labelMean)}.`) : L(`V tomto období nejsou číselné odpovědi na kontrolní otázky (škála 0–5 se používá od 5/2026). Slovní popisek zralosti dává ${fmt(M.labelMean)}.`, `No numeric check-question answers in this period (the 0–5 scale is used since 5/2026). The verbal maturity label gives ${fmt(M.labelMean)}.`)}</p>
         <ul class="facts">${facts.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul>
       </div>
       ${sig ? `<div class="panel"><h3>${L('Co z dat vyplývá nejsilněji', 'Strongest signals in the data')}</h3><p class="small muted" style="margin-top:-4px">${L('Analýza CI k', 'CI analysis of')} ${dateFmt(AN.date)}</p><ul class="list" style="--lc:var(--orange)">${sig.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
@@ -353,8 +355,8 @@ function viewDetail(code) {
    <div style="display:flex;gap:8px"><button class="btn ghost" onclick="location.hash='${prev.code}'" aria-label="${L('Předchozí koncept', 'Previous concept')}">← ${prev.code}</button><button class="btn ghost" onclick="location.hash='${next.code}'" aria-label="${L('Další koncept', 'Next concept')}">${next.code} →</button></div></div>
   <div class="metrics">
    <div><b>${s.n}</b><span>${L('validních záznamů', 'valid records')}</span></div><div><b>${s.locs}</b><span>${L(`pracovišť, ${s.areas} oblastí`, `workplaces, ${s.areas} areas`)}</span></div>
-   <div><b>${s.yes != null ? s.yes + ' %' : '–'}</b><span>${L('„Ano“ (binární)', '“Yes” (binary)')}</span></div><div><b>${fmt(s.mean)}</b><span>${L('průměr 0–5', 'mean 0–5')}</span></div>
-   <div><b style="color:var(--cyan)">${fmt(s.self)}</b><span>${L('sebehodnocení', 'self-assessment')}</span></div><div><b style="color:var(--orange)">${rng(c.M)}</b><span>${L('hypotéza Maturity', 'maturity hypothesis')}</span></div>
+   <div><b>${s.yes != null ? s.yes + ' %' : '–'}</b><span>${L('„Ano“ (binární)', '“Yes” (binary)')}</span></div><div><b>${fmt(s.label)}</b><span>${L('popisek zralosti', 'maturity label')}</span></div>
+   <div><b style="color:var(--cyan)">${fmt(s.self)}</b><span>${L(`sebehodnocení (n=${s.selfN})`, `self-assessment (n=${s.selfN})`)}</span></div><div><b style="color:var(--orange)">${rng(c.M)}</b><span>${L('hypotéza Maturity', 'maturity hypothesis')}</span></div>
    <div><b style="color:var(--orange)">${rng(c.D)}</b><span>${L('hypotéza Deployment', 'deployment hypothesis')}</span></div><div><b style="color:${lowEv(c.ev) ? 'var(--orange)' : 'var(--ink)'};font-size:17px">${ev(c.ev)}</b><span>${L('síla důkazu', 'evidence strength')}</span></div>
   </div>
   ${staleBanner()}
@@ -366,7 +368,7 @@ function viewDetail(code) {
    </div>
    <div class="grid">
     <div class="panel"><h3>${L('Kontrolní otázky', 'Check questions')}</h3>${qh}</div>
-    <div class="panel"><h3>${L('Sebehodnocená úroveň zralosti', 'Self-assessed maturity level')}</h3>${matBar}</div>
+    <div class="panel"><h3>${L('Slovní popisek zralosti', 'Verbal maturity label')}</h3><p class="small muted" style="margin:-2px 0 4px">${L('Do skóre nevstupuje, jen pro srovnání.', 'Not part of the score, for comparison only.')}</p>${matBar}</div>
     <div class="panel"><h3>${L('Pokrytí oblastí', 'Area coverage')}</h3>${AS_.map((a, k) => `<div class="hbar" style="grid-template-columns:150px 1fr 30px;margin:6px 0"><span class="small">${a}</span><div class="bar"><i style="width:${Math.min(c.areas[k] / Math.max(...c.areas, 1) * 100, 100)}%;background:${dc(c.dim)}"></i></div><span class="small">${c.areas[k] || '–'}</span></div>`).join('')}</div>
     <div class="panel"><h3>${L('Moje hodnocení (assessor)', 'My score (assessor)')}</h3>${asEditor(c)}<p class="small muted" style="margin:10px 0 0">${L('Ukládá se jen v tomto prohlížeči. Souhrn a export najdete v části Hodnocení assessora.', 'Saved in this browser only. Summary and export are under Assessor scoring.')}</p></div>
    </div>
@@ -391,9 +393,9 @@ function viewAreas(m) {
     ${C.map(c => `<div class="rl" data-go="${c.code}" tabindex="0" role="link"><i class="sw" style="background:${dc(c.dim)}"></i><b>${c.code}</b> ${esc(cn(c))}</div>${c.areas.map((n, k) => { const [bg, fg] = heatColor(n); return `<div class="c" style="background:${bg};color:${fg};${n ? '' : 'border:1px dashed var(--line)'}" data-tip="${c.code} · ${AS_[k]}: ${n} ${L('záznamů', 'records')}">${n || ''}</div>`; }).join('')}`).join('')}
    </div></div>
    <div class="grid" style="align-content:start">
-    <div class="panel"><h2>${L('Sebehodnocená zralost podle oblasti', 'Self-assessed maturity by area')}</h2>
-     ${M.areaSelf.map((a, k) => `<div class="hbar"><span>${AS_[k]}</span><div class="bar"><i style="width:${(a.mean || 0) / 5 * 100}%;background:${k === MGMT ? 'var(--blue)' : (a.mean || 0) < 2.8 ? 'var(--orange)' : 'var(--cyan)'}"></i></div><span><b>${fmt(a.mean)}</b> <span class="muted small">n=${a.n}</span></span></div>`).join('')}
-     <p class="small muted">${L('Převod popisku zralosti na škálu 0–5. Oblasti s méně než 5 záznamy berte s rezervou.', 'Maturity label converted to the 0–5 scale. Treat areas with fewer than 5 records with caution.')}</p></div>
+    <div class="panel"><h2>${L('Sebehodnocení podle oblasti', 'Self-assessment by area')}</h2>
+     ${M.areaSelf.map((a, k) => `<div class="hbar"><span>${AS_[k]}</span><div class="bar"><i style="width:${(a.mean || 0) / 5 * 100}%;background:${k === MGMT ? 'var(--blue)' : (a.mean || 0) < 2.8 ? 'var(--orange)' : 'var(--cyan)'}"></i></div><span><b>${fmt(a.mean)}</b> <span class="muted small">n=${a.n}${a.nAll !== a.n ? '/' + a.nAll : ''}</span></span></div>`).join('')}
+     <p class="small muted">${L('Průměr kontrolních otázek 0–5; n = záznamy s číselným hodnocením / všechny záznamy oblasti. Oblasti s méně než 5 záznamy berte s rezervou.', 'Mean of check questions 0–5; n = records with numeric scores / all records in the area. Treat areas with fewer than 5 records with caution.')}</p></div>
     ${gap ? `<div class="note"><b>${L('Hypotéza pro assessment', 'Hypothesis for the assessment')}:</b> ${AN && AN.areaNote ? esc(AN.areaNote[lang]) : ''} ${L(`Vedení se hodnotí ${fmt(gap.mg)}, ${gap.lowName} ${fmt(gap.low)}.`, `Management rates itself ${fmt(gap.mg)}, ${gap.lowName} ${fmt(gap.low)}.`)}</div>` : ''}
     ${tour ? `<div class="panel"><h3>${L('Kam se shopfloor tour', 'Where to take the shopfloor tour')}</h3><ul class="list" style="--lc:var(--cyan)">${tour.slice(1, 5).map(t => `<li><b>${esc(t[0])}</b> – ${esc(t[1])}</li>`).join('')}</ul><p class="small muted">${L('Celý checklist je v Hodnocení assessora.', 'Full checklist under Assessor scoring.')}</p></div>` : ''}
    </div></div>`;
@@ -404,14 +406,16 @@ function svgBars(items, { h = 180, col = 'var(--cyan)', max } = {}) {
   return `<svg viewBox="0 -20 ${W} ${h + 54}" style="width:100%">${items.map((it, i) => { const bh = it.v / mx * h; const x = pad + i * bw + bw * .15; return `<rect x="${x}" y="${h - bh + 8}" width="${bw * .7}" height="${bh}" rx="4" fill="${it.c || col}" data-tip="${esc(it.l)}: ${it.v}"/><text x="${x + bw * .35}" y="${h - bh + 2}" text-anchor="middle" font-size="11" fill="var(--text)">${it.v}</text><text x="${x + bw * .35}" y="${h + 24}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(it.s || it.l)}</text>`; }).join('')}<line x1="${pad}" x2="${W - pad}" y1="${h + 8}" y2="${h + 8}" stroke="var(--line)"/></svg>`;
 }
 function viewQuality(m) {
-  const nd = M.numdist, md = M.matdist, tr = M.trend.filter(t => t.mean != null);
+  const nd = M.numdist, md = M.matdist, tr = M.trend;
   const W = 420, H = 170, lo = 2.5, hiV = 4.5;
   const xs = i => tr.length > 1 ? 40 + i * (W - 80) / (tr.length - 1) : W / 2, ys = v => H - ((Math.min(Math.max(v, lo), hiV) - lo) / (hiV - lo)) * H + 10;
-  const sc = tr.findIndex(t => t.num);
+  const pathOf = key => { let d = '', pen = false; tr.forEach((t, i) => { if (t[key] == null) { pen = false; return; } d += (pen ? 'L' : 'M') + xs(i) + ' ' + ys(t[key]); pen = true; }); return d; };
   const line = tr.length ? `<svg viewBox="0 0 ${W} ${H + 40}" style="width:100%">${[2.5, 3, 3.5, 4, 4.5].map(v => `<line x1="34" x2="${W - 20}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-width=".7"/><text x="28" y="${ys(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${fmt(v)}</text>`).join('')}
-   <path d="${tr.map((t, i) => (i ? 'L' : 'M') + xs(i) + ' ' + ys(t.mean)).join(' ')}" fill="none" stroke="var(--cyan)" stroke-width="2.5"/>
-   ${tr.map((t, i) => `<circle cx="${xs(i)}" cy="${ys(t.mean)}" r="5" fill="var(--cyan)" data-tip="${t.h}: ${fmt(t.mean)} (n=${t.n})"/><text x="${xs(i)}" y="${ys(t.mean) - 11}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${fmt(t.mean)}</text><text x="${xs(i)}" y="${H + 32}" text-anchor="middle" font-size="11" fill="var(--muted)">${t.h}</text>`).join('')}
-   ${sc > 0 ? `<line x1="${(xs(sc - 1) + xs(sc)) / 2}" x2="${(xs(sc - 1) + xs(sc)) / 2}" y1="10" y2="${H + 12}" stroke="var(--orange)" stroke-dasharray="4 3"/><text x="${(xs(sc - 1) + xs(sc)) / 2 + 4}" y="20" font-size="10.5" fill="var(--orange)">${L('změna škály', 'scale change')}</text>` : ''}</svg>` : '';
+   <path d="${pathOf('label')}" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 4"/>
+   ${tr.map((t, i) => t.label == null ? '' : `<circle cx="${xs(i)}" cy="${ys(t.label)}" r="3.5" fill="var(--muted)" data-tip="${t.h} – ${L('popisek', 'label')}: ${fmt(t.label)} (n=${t.nl})"/>`).join('')}
+   <path d="${pathOf('mean')}" fill="none" stroke="var(--cyan)" stroke-width="2.8"/>
+   ${tr.map((t, i) => (t.mean == null ? '' : `<circle cx="${xs(i)}" cy="${ys(t.mean)}" r="5" fill="var(--cyan)" data-tip="${t.h} – ${L('kontrolní otázky', 'check questions')}: ${fmt(t.mean)} (n=${t.n})"/><text x="${xs(i)}" y="${ys(t.mean) - 11}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${fmt(t.mean)}</text>`) + `<text x="${xs(i)}" y="${H + 32}" text-anchor="middle" font-size="11" fill="var(--muted)">${t.h}</text>`).join('')}
+  </svg><div class="legend small"><span><i class="lg-dot" style="background:var(--cyan)"></i>${L('Kontrolní otázky 0–5 (skóre)', 'Check questions 0–5 (score)')}</span><span><i class="lg-dot" style="background:var(--muted)"></i>${L('Slovní popisek (pro srovnání)', 'Verbal label (for comparison)')}</span></div>` : '';
   const SH = lang === 'en' ? { 'Fáze učení': 'Learning', 'Děláme to dobře': 'Well', 'Jsme pokročilí': 'Advanced', 'Jsme v tom nejlepší v Knauf': 'Best' } : { 'Fáze učení': 'Učení', 'Děláme to dobře': 'Dobře', 'Jsme pokročilí': 'Pokročilí', 'Jsme v tom nejlepší v Knauf': 'Nejlepší' };
   const maxN = Math.max(10, ...C.map(c => c.stats.n)), bw = 380 / C.length, yLine = 176 - CFG.minRecords / maxN * 160;
   const share4 = M.nnumAns ? Math.round(M.num4 / M.nnumAns * 100) : 0;
@@ -419,8 +423,8 @@ function viewQuality(m) {
   <div class="metrics"><div><b>${M.valid}</b><span>${L(`validních z ${M.total}`, `valid of ${M.total}`)}</span></div><div><b>${M.drafts}</b><span>${L('nedokončených', 'unfinished')}</span></div><div><b>${M.yes != null ? M.yes + ' %' : '–'}</b><span>${L('„Ano“ (binární)', '“Yes” (binary)')}</span></div><div><b>${Math.round(M.empty / M.valid * 100)} %</b><span>${L('prázdných příležitostí', 'empty opportunity fields')}</span></div><div><b>${M.authors}</b><span>${L(`autorů, top 6 = ${Math.round(M.top6 / M.valid * 100)} %`, `authors, top 6 = ${Math.round(M.top6 / M.valid * 100)} %`)}</span></div></div>
   <div class="two">
    <div class="panel"><h2>${L('Stropový efekt na škále 0–5', 'Ceiling effect on the 0–5 scale')}</h2>${M.nnum ? svgBars(Object.entries(nd).map(([k, v]) => ({ l: L('Hodnota ', 'Value ') + k, s: k, v, c: +k >= 4 ? 'var(--cyan)' : 'var(--orange)' }))) + `<p class="small muted">${L(`${M.nnum} záznamů na škále 0–5 (od ${dateFmt(M.firstNum)}). ${share4} % odpovědí je „4“, pod 3 jen ${M.numBelow3}.`, `${M.nnum} records on the 0–5 scale (since ${dateFmt(M.firstNum)}). ${share4} % of answers are “4”, only ${M.numBelow3} below 3.`)}</p>` : `<p class="muted">${L('Žádné záznamy na škále 0–5.', 'No records on the 0–5 scale.')}</p>`}</div>
-   <div class="panel"><h2>${L('Sebehodnocená úroveň zralosti', 'Self-assessed maturity level')}</h2>${svgBars(Object.entries(md).map(([k, v]) => ({ l: ml(k), s: SH[k] || k, v, c: MATCOL[k] })))}<p class="small muted">${L('Popisky nemají ekvivalent úrovně 2 Frameworku – kdo je „mezi“, volí „Děláme to dobře“ (= 3).', 'The labels have no equivalent of Framework level 2 – anyone “in between” picks “We do it well” (= 3).')}</p></div>
-   <div class="panel"><h2>${L('Trend sebehodnocení', 'Self-assessment trend')}</h2>${line}<p class="small muted">${L('Pololetní průměr převedeného popisku zralosti. Změnu škály a složení autorů je třeba brát v úvahu.', 'Half-year mean of the converted maturity label. Mind the scale change and the author mix.')}</p></div>
+   <div class="panel"><h2>${L('Slovní popisek zralosti', 'Verbal maturity label')}</h2>${svgBars(Object.entries(md).map(([k, v]) => ({ l: ml(k), s: SH[k] || k, v, c: MATCOL[k] })))}<p class="small muted">${L(`Do skóre nevstupuje. Převedený průměr ${fmt(M.labelMean)} je nižší než kontrolní otázky (${fmt(M.selfMean)}) – na konkrétní otázky lidé odpovídají štědřeji než na celkovou úroveň.`, `Not part of the score. Its converted mean ${fmt(M.labelMean)} is lower than the check questions (${fmt(M.selfMean)}) – people answer specific questions more generously than the overall level.`)}</p></div>
+   <div class="panel"><h2>${L('Trend sebehodnocení', 'Self-assessment trend')}</h2>${line}<p class="small muted">${L('Kontrolní otázky na škále 0–5 existují až od 5/2026, dřívější období mají jen slovní popisek. Pololetí se liší složením vzorku (koncepty, autoři, oblasti), takže rozdíl mezi nimi nemusí znamenat skutečnou změnu.', 'Check questions on the 0–5 scale exist only since 5/2026; earlier periods have only the verbal label. Half-years differ in sample composition (concepts, authors, areas), so a difference between them need not be a real change.')}</p></div>
    <div class="panel"><h2>${L('Počet validních Pulse Checků na koncept', 'Valid Pulse Checks per concept')}</h2><svg viewBox="0 0 420 210" style="width:100%">${C.map((c, i) => { const x = 24 + i * bw, bh = c.stats.n / maxN * 160; return `<rect x="${x + 1}" y="${176 - bh}" width="${Math.max(bw - 3, 1)}" height="${bh}" rx="2" fill="${dc(c.dim)}" data-tip="${c.code} ${esc(cn(c))}: ${c.stats.n}"/><text x="${x + bw / 2}" y="196" text-anchor="middle" font-size="8.5" fill="var(--muted)">${c.code}</text>`; }).join('')}<line x1="24" x2="404" y1="${yLine}" y2="${yLine}" stroke="var(--orange)" stroke-dasharray="4 3"/><text x="404" y="${yLine - 4}" text-anchor="end" font-size="10" fill="var(--orange)">${CFG.minRecords} ${L('záznamů', 'records')}</text></svg><p class="small muted">${L(`Pod čarou je ${M.lowCount} z ${C.length} konceptů.`, `${M.lowCount} of ${C.length} concepts are below the line.`)}</p></div>
   </div>${warnList(M.warn)}`;
 }

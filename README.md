@@ -24,7 +24,8 @@ Nahrajete exporty z POKA, aplikace vše spočítá a zobrazí – pavoučí graf
 | Co | Jak |
 |---|---|
 | Validní záznam | stav *Dokončeno*, alespoň jedna odpověď, není testovací |
-| Sebehodnocení | popisek *Úroveň zralosti* → 0–5 (Fáze učení 1, Děláme to dobře 3, Jsme pokročilí 4, Nejlepší v Knauf 5). Popisky nemají úroveň 2, převod proto zralost nadhodnocuje. |
+| Sebehodnocení (skóre) | průměr číselných odpovědí na kontrolní otázky 0–5; obrácené otázky (`reversed` v `config.js`) se počítají jako 5 − x. Záznamy na škále Ano/Ne do skóre nevstupují. |
+| Slovní popisek | *Úroveň zralosti* → 0–5 (Fáze učení 1, Děláme to dobře 3, Jsme pokročilí 4, Nejlepší v Knauf 5), jen pro srovnání |
 | Škály | Ano/Ne a 0–5 se nesčítají, zobrazují se zvlášť |
 | Oblasti | pracoviště z POKA se mapují podle klíčů v `js/config.js` |
 | Prázdná příležitost | „nevím“, „nic“, „vždy je co zlepšovat“ apod. |
