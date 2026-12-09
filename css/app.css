@@ -256,3 +256,11 @@ dialog::backdrop{background:rgba(0,25,60,.45)}
 .facts li{grid-template-columns:minmax(96px,max-content) 1fr}
 
 .bintog{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--text)}.bintog input{accent-color:var(--cyan)}
+
+.imgrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.imgrow:first-of-type{border-top:0}
+.imgrow>span:first-child{min-width:96px;font-weight:600}
+.imgrow .thumb{height:34px;max-width:140px;object-fit:contain;border-radius:4px;background:var(--surface2);padding:2px}
+.imgrow .thumb.logo{background:#0099de}
+dialog{max-height:calc(100vh - 32px);overflow:auto}
+.dlg .okbox a.btn{text-decoration:none}

@@ -530,33 +530,77 @@ function download(name, content, type) { const a = document.createElement('a'); 
 function openExport() {
   const dlg = $('#exportdlg');
   const anyAs = C.some(c => asM(c.code) != null);
-  dlg.innerHTML = `<form method="dialog" class="dlg">
+  const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  const prefs = store.get('pptPrefs', { fonts: 'knauf' });
+  let logo = store.raw('pptLogo'), photo = store.raw('pptPhoto');
+  const imgRow = (id, label, val, hint) => `<div class="imgrow"><span>${label}</span>${val ? `<img src="${val}" alt="" class="thumb ${id}">` : `<span class="muted small">${L('nenahráno', 'not loaded')}</span>`}
+      <label class="btn ghost small" style="position:relative">${val ? L('Změnit', 'Change') : L('Nahrát', 'Load')}<input type="file" accept="image/png,image/jpeg,image/webp" data-img="${id}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+      ${val ? `<button type="button" class="linkbtn" data-rm="${id}">${L('Odebrat', 'Remove')}</button>` : ''}<div class="small muted" style="flex-basis:100%">${hint}</div></div>`;
+  const render = () => {
+    dlg.innerHTML = `<form method="dialog" class="dlg">
     <h2>${L('Export prezentace PPTX', 'Export PPTX presentation')}</h2>
-    <p class="small muted">${L('Prezentace v korporátním designu Knauf Insulation, s upravitelnými grafy. Jazyk podle aktuálního nastavení.', 'Presentation in Knauf Insulation corporate design, with editable charts. Language follows the current setting.')}</p>
+    <p class="small muted" style="margin-top:-6px">${L('Podle šablony Knauf (Insulation) PPT Master: titul se zkoseným panelem, agenda, předěly, upravitelné grafy.', 'Based on the Knauf (Insulation) PPT Master: title with slanted panel, agenda, dividers, editable charts.')}</p>
+    ${inFrame ? `<div class="note small">${L('Aplikace běží v náhledu (např. v aplikaci Claude), který může stahování blokovat. Pokud se soubor nestáhne, otevřete HTML přímo v prohlížeči (Chrome/Edge).', 'The app is running inside a preview (e.g. the Claude app) that may block downloads. If the file does not download, open the HTML directly in a browser (Chrome/Edge).')}</div>` : ''}
     <fieldset><legend>${L('Jazyk', 'Language')}</legend><label><input type="radio" name="xl" value="cs" ${lang === 'cs' ? 'checked' : ''}> Čeština</label><label><input type="radio" name="xl" value="en" ${lang === 'en' ? 'checked' : ''}> English</label></fieldset>
     <fieldset><legend>${L('Obsah', 'Content')}</legend>
-      <label><input type="checkbox" name="hyp" ${AN ? 'checked' : 'disabled'}> ${L('Zjištění ke konceptům a nejsilnější signály', 'Concept findings and strongest signals')}</label>
+      <label><input type="checkbox" name="findings" ${AN ? 'checked' : 'disabled'}> ${L('Zjištění ke konceptům a nejsilnější signály', 'Concept findings and strongest signals')}</label>
       <label><input type="checkbox" name="detail" checked> ${L('Příloha: jeden slide na každý koncept', 'Appendix: one slide per concept')}</label>
       <label><input type="checkbox" name="as" ${anyAs ? 'checked' : 'disabled'}> ${L('Skóre assessora a CI skóre', 'Assessor scores and CI score')}${anyAs ? '' : ` <span class="muted">(${L('nevyplněno', 'not entered')})</span>`}</label>
       <label><input type="checkbox" name="tour" ${AN && AN.tour ? 'checked' : 'disabled'}> Shopfloor tour</label>
     </fieldset>
-    <p class="small muted">${L('Do prezentace nejdou jména autorů ani citace komentářů.', 'Author names and quoted comments are not included.')}</p>
-    <div class="dlgbtns"><button class="btn ghost" value="cancel">${L('Zrušit', 'Cancel')}</button><button class="btn" value="ok" id="dogen">${L('Vytvořit PPTX', 'Create PPTX')}</button></div>
-    <p id="genstatus" class="small" aria-live="polite"></p></form>`;
-  dlg.showModal();
-  $('#dogen').onclick = async e => {
-    e.preventDefault();
-    const f = dlg.querySelector('form');
-    const opts = { lang: f.xl.value, hyp: f.hyp.checked, detail: f.detail.checked, assessor: f.as.checked, tour: f.tour.checked };
-    $('#genstatus').textContent = L('Vytvářím prezentaci…', 'Building presentation…');
-    try {
+    <fieldset><legend>${L('Písmo', 'Typeface')}</legend>
+      <label><input type="radio" name="fonts" value="knauf" ${prefs.fonts !== 'arial' ? 'checked' : ''}> Knauf Office / Knauf Office Head <span class="muted small">(${L('firemní PC', 'company PC')})</span></label>
+      <label><input type="radio" name="fonts" value="arial" ${prefs.fonts === 'arial' ? 'checked' : ''}> Arial <span class="muted small">(${L('PC bez firemních písem, externí příjemci', 'PCs without company fonts, external recipients')})</span></label>
+    </fieldset>
+    <fieldset><legend>${L('Brand prvky (volitelné, pamatují se)', 'Brand elements (optional, remembered)')}</legend>
+      ${imgRow('logo', L('Logo KI', 'KI logo'), logo, L('PNG z Media Library (např. KI_Logo 2024_White_RGB). Aplikace z něj udělá bílou a azurovou verzi.', 'PNG from the Media Library (e.g. KI_Logo 2024_White_RGB). The app makes white and cyan versions.'))}
+      ${imgRow('photo', L('Titulní fotka', 'Title photo'), photo, L('Fotka z Knauf Media Library; ořízne se do zkoseného panelu 8°. Bez fotky je panel modrý s hlavním číslem.', 'Photo from the Knauf Media Library; cropped into an 8° slanted panel. Without a photo the panel is blue with the headline number.'))}
+    </fieldset>
+    <div class="dlgbtns"><button class="btn ghost" value="cancel">${L('Zavřít', 'Close')}</button><button class="btn" value="ok" id="dogen">${L('Vytvořit PPTX', 'Create PPTX')}</button></div>
+    <div id="genstatus" class="small" aria-live="polite"></div></form>`;
+    dlg.querySelectorAll('[data-img]').forEach(inp => inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      try {
+        const url = await shrinkImage(f, inp.dataset.img === 'photo' ? 1600 : 1200, inp.dataset.img === 'photo' ? 'image/jpeg' : 'image/png');
+        if (inp.dataset.img === 'logo') { logo = url; store.raw('pptLogo', url); } else { photo = url; if (!store.raw('pptPhoto', url)) alert(L('Fotka je příliš velká na uložení v prohlížeči; použije se jen pro tento export.', 'The photo is too large to keep in the browser; it is used for this export only.')); }
+        render();
+      } catch (err) { alert(L('Obrázek se nepodařilo načíst.', 'Could not load the image.')); }
+    });
+    dlg.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (b.dataset.rm === 'logo') { logo = null; store.raw('pptLogo', null); } else { photo = null; store.raw('pptPhoto', null); } render(); });
+    $('#dogen').onclick = async e => {
+      e.preventDefault();
+      const f = dlg.querySelector('form');
+      const opts = { lang: f.xl.value, findings: f.findings.checked, detail: f.detail.checked, assessor: f.as.checked, tour: f.tour.checked, fonts: f.fonts.value, logo, photo };
+      store.set('pptPrefs', { fonts: opts.fonts });
+      const st = $('#genstatus'); st.innerHTML = `<p>${L('Vytvářím prezentaci…', 'Building presentation…')}</p>`; $('#dogen').disabled = true;
       const prev = lang; lang = opts.lang;
-      const blob = await window.CIPptx.build(opts);
-      lang = prev;
-      download(`CI_Maturity_${CFG.plant}_${new Date().toISOString().slice(0, 10)}_${opts.lang.toUpperCase()}.pptx`, blob);
-      dlg.close();
-    } catch (err) { console.error(err); $('#genstatus').textContent = L('Export selhal: ', 'Export failed: ') + err.message; }
+      let blob;
+      try { blob = await window.CIPptx.build(opts); }
+      catch (err) { console.error(err); lang = prev; $('#dogen').disabled = false; st.innerHTML = `<div class="note">${L('Export selhal: ', 'Export failed: ')}${esc(err && err.message || err)}</div>`; return; }
+      lang = prev; $('#dogen').disabled = false;
+      const name = `CI_Maturity_${CFG.plant}_${new Date().toISOString().slice(0, 10)}_${opts.lang.toUpperCase()}.pptx`;
+      const url = URL.createObjectURL(blob);
+      st.innerHTML = `<div class="okbox"><b>${L('Prezentace je připravena', 'The presentation is ready')} (${Math.round(blob.size / 1024)} kB).</b>
+        <span>${L('Stahování se spouští automaticky. Pokud se nic nestáhlo, klikněte na tlačítko:', 'The download starts automatically. If nothing was downloaded, click the button:')}</span>
+        <a class="btn" href="${url}" download="${name}">${L('Stáhnout', 'Download')} ${esc(name)}</a></div>`;
+      try { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { /* tlačítko zůstává */ }
+    };
   };
+  render();
+  dlg.showModal();
+}
+function shrinkImage(file, maxSide, type) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = rej;
+    fr.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => {
+      const sc = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * sc); cv.height = Math.round(img.naturalHeight * sc);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      res(cv.toDataURL(type, 0.88));
+    }; img.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
 }
 
 /* ---------- start ---------- */
